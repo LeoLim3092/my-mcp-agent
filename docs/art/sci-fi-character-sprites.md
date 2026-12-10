@@ -144,7 +144,7 @@ Top and bottom are open slots. A new item is one `.blend` file named `part_<slot
 
 **How layers are rendered**
 
-- Render each part on its own, with the base body set as a holdout (`object.is_holdout = True`) so the body still hides the parts behind it. Never render two parts into one image.
+- Render each part on its own, the weapon included, with the base body set as a holdout (`object.is_holdout = True`) so the body still hides the parts behind it. Never render two parts into one image.
 - The game stacks layers in a fixed draw order per direction. Front-facing (S, SW, W): body, feet, bottom, top, belt, gloves, necklace, face, hair, earrings, hat, weapon. Back-facing (NW, N): weapon first, then the same order.
 - The class outfit hides the top, bottom, gloves and feet layers when equipped. Hats sit over every hairstyle. Each hairstyle has an `under_hat` shape key, rendered as a second variant, that flattens the crown.
 - Head parts (face, hair, hat and earrings) are rendered only in 5 directions and 3 head poses (upright, hurt tilt, lying). The body animation exports a head anchor point for every frame, and the game places the head layers on it. This cuts head-part renders by about 90%.
@@ -166,7 +166,7 @@ The agent works in this order and stops for LEO's approval after steps 4 and 5, 
 1. **Studio scene.** Write `studio.blend` with the camera, lights, render settings and pivot marker from Art direction. Every later file is built from it.
 2. **Base body.** Model `base_body.blend` with the `male` and `female` shape keys, the armature and a `head_anchor` bone. Print the triangle count and the head-to-height ratio to stdout.
 3. **One character.** Build the Warrior outfit and weapon as parts on the base body and save `part_outfit_warrior.blend` and `part_weapon_warrior.blend`.
-4. **Style test.** Render Warrior male idle frame 1 in all 5 directions as layers, run the pixel pass, stack them, and export a 5-cell strip `test_warrior_m_v1.png`. Show it to LEO and wait for approval or notes.
+4. **Style test.** Render Warrior male idle frame 00 in all 5 directions as layers, run the pixel pass, stack them, and export a 5-cell strip `test_warrior_m_v1.png`. Show it to LEO and wait for approval or notes.
 5. **Catalog test.** Model every part in Modular parts at its minimum count. Render each one once (S direction, idle frame 0, both sexes) and stack it on the base body. Export `catalog_m.png` and `catalog_f.png`, one 128 px cell per part with the part name under it. This proves the spec covers every slot before full production. Show it to LEO.
 6. **Animation.** Key each action as a named action on the shared armature (`idle`, `walk`, `attack`, `skill`, `hurt`, `dead`), with the frame counts from Class designs. Export the head anchor per frame.
 7. **Render.** One call per part, action and direction. Body-region parts render every frame. Head parts render the 5 directions and 3 head poses. Print a `META:` line per call.
@@ -219,6 +219,6 @@ A character set is done when every item below holds. The agent checks the measur
 
 **Open questions for LEO**
 
-- Should heads render as separate layers, as Ragnarok Online does, so that hairstyles and headgear can be swapped later? This spec renders the whole character in one layer for now.
+- Should hair hide under the Warrior helmet and the Ranger hood and visor? The first test run drew hair over them.
 - Is 96 px the right character height for the game's camera and screen resolution?
 - Should Ranger use the rail rifle or the energy longbow?
