@@ -1,0 +1,20 @@
+# Art production log
+
+Run: scope=style_test then scope=catalog_test, budget_tokens=1,500,000 (test run on LEO's PC, WSL Ubuntu-26.04, Blender 4.5.3 LTS).
+Tokens: subagent totals from the Agent results; producer tokens are estimates.
+
+| Time (UTC) | Stage | Round | Agent | Result | Tokens (this step) | Tokens (run total) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-10 09:45 | preflight | - | producer | PASS: MCP server lists 13 tools incl. run_blender_script; smoke_test.png 128x128, exit 0, no timeout, exported; assets/generated readable; spec + both agents present. Note: docs/blender-mcp-limitations.md missing. | ~60,000 (est.) | ~60,000 |
+| 2026-12-10 09:53 | style_test | 1 | 2d-artist | Delivered test_warrior_m_v1.png + studio/base_body/outfit/weapon/palette; 7 Blender calls, 0 failures. Smoke check: files exist, last call exit 0. | 109,178 | ~200,000 |
+| 2026-12-10 09:58 | style_test | 1 | art-director | APPROVED WITH FIXES: 0 Blockers, 2 Majors (part files carry stale camera 1.634/0.031 + duplicate body; weapon hand swaps when mirrored), 3 Minors. Review: docs/art/reviews/2026-12-10-style_test.md | 105,635 | ~335,000 |
+| 2026-12-10 09:58 | style_test | 1 | producer | Decision: NEEDS_LEO. 80% rule met on items (8/10, 0 Blockers) but the measurable foot-row rule fails as written (rows 119-124 vs 116±1) because the spec conflicts with the 40 deg camera; director and artist both call it a spec gap, so no revision loop. Style test awaits LEO sign-off. Majors 1-2 carried as follow-ups (Major 1 worked around in catalog test). | ~5,000 | ~340,000 |
+| 2026-12-10 10:12 | catalog_body | 1 | 2d-artist | 22 part files + 25 layers/sex, 19 Blender calls (4 own script errors, 0 timeouts). BLOCKER found: base_body.blend male/female shape keys are no-ops (producer verified: max delta 0.0), so f layers sit on the neutral body. Style-test review missed it. | 154,344 | ~500,000 |
+| 2026-12-10 10:12 | catalog_body | 2 | producer | Revise: fix female key into base_body_v2.blend (keep male unchanged), re-render f set. | ~5,000 | ~505,000 |
+| 2026-12-10 10:15 | catalog_body | 2 | 2d-artist | female key fixed in base_body_v2.blend (delta 0.0252, male unchanged), part_outfit_warrior_v2.blend with female key, all 25 f layers re-rendered; 3 calls, 0 failures. (Tokens: cumulative agent total 163,090 incl. round 1.) | 8,746 | ~515,000 |
+| 2026-12-10 10:15 | catalog_head | 1 | 2d-artist | 36 part files (10 face, 20 hair w/ female+under_hat keys, 3 hat, 3 earrings), 62 layers; 23 calls (3 own script errors, 0 timeouts). | 173,105 | ~690,000 |
+| 2026-12-10 10:15 | catalog_assemble | 1 | producer | catalog_m.png / catalog_f.png (1024x1008, 56 cells each: body 1, outfit 3, weapon 3, top/bottom/gloves/feet/belt/necklace 3 each, face 5, hair 20, hat 3, earrings 3). 1 call, exit 0. | ~30,000 | ~720,000 |
+| 2026-12-10 10:24 | catalog_test | 1 | art-director | APPROVED WITH FIXES: 0 Blockers, 7 Majors, 9 Minors; 9/12 checklist items (75%), fails: palette/24-colour limit, height on 3/20 stacks, foot row. Review: docs/art/reviews/2026-12-10-catalog_test.md | 152,964 | ~900,000 |
+| 2026-12-10 10:24 | catalog_test | 1 | producer | Decision: NEEDS_LEO, not a revision. Failing items rest on spec decisions only LEO can make (frozen palette lacks navy/olive/sand + 2nd skin set; 24-colour cap vs free mixing; foot-row wording; hair under helmets). Copied test_warrior_m_v1.png, catalog_m.png, catalog_f.png to docs/art/test-output/. Subagents 703,972 tokens; run total ~900,000 of 1,500,000 (60%). | ~10,000 | ~900,000 |
+
+ORCHESTRATION_STATUS: NEEDS_LEO
