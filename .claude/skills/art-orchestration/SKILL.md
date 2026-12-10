@@ -25,6 +25,10 @@ Replace `<studio-server>` with the name the Solo Game Studio server has in your
 MCP config. A headless run cannot answer permission prompts, so any tool it needs
 must be allowed up front.
 
+For unattended runs that survive Claude usage limits, use the supervisor instead:
+`python scripts/art_supervisor.py --scope warrior_m --allowed-tools "..."`.
+See the status line section at the end.
+
 Inside an interactive session, start each `2d-artist` and `art-director` task as
 a background agent and keep working while they run.
 
@@ -147,3 +151,21 @@ End every run with a short report:
 - the follow-up list (open Majors and Minors).
 
 Never approve the style test or the final set yourself. Only LEO signs off.
+
+## Status line for the supervisor
+
+`scripts/art_supervisor.py` runs this skill in the background and decides whether
+to restart it. The last line of your final message must be exactly one of:
+
+| Line | When | What the supervisor does |
+| --- | --- | --- |
+| `ORCHESTRATION_STATUS: DONE` | Everything in scope is accepted | Stops |
+| `ORCHESTRATION_STATUS: NEEDS_LEO` | The style test needs approval, an escalation, or a conflict | Stops |
+| `ORCHESTRATION_STATUS: BLOCKED` | Preflight failed or the work is not runnable | Stops |
+| `ORCHESTRATION_STATUS: BUDGET_RUN` | 80% of `budget_tokens` was reached | Stops, so LEO decides whether to spend more |
+| `ORCHESTRATION_STATUS: BUDGET_DAILY` | The studio's daily USD cap was reached | Waits for the UTC day reset, then resumes |
+
+If the Claude usage limit cuts the run off before you can write a status line,
+the supervisor sees the limit error, waits for the reset, and resumes this same
+session. When resumed, re-read `docs/art/production-log.md` and continue from the
+last logged step. Do not redo logged work.
