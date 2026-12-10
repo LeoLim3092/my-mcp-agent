@@ -34,8 +34,11 @@ Every step is one call to `run_blender_script(script_content, blend_file=None)`.
 - Outputs: write only to `/output`, and only `.blend`, `.png`, `.jpg`, `.glb`,
   `.gltf`, `.fbx` or `.bin`. One stray file (`.blend1`, `.json`, `.txt`) fails
   the whole call and publishes nothing.
-- Return metadata by printing one line: `print("META:" + json.dumps({...}))`.
-- Store the palette as a PNG (`palette_master.png`, 32 x 1 px), not JSON.
+- Return metadata by printing one line: `print("META:" + json.dumps({...}), flush=True)`.
+- Only the first 100 KB of stdout comes back. Blender's `Fra:` render progress
+  lines fill it fast, so render with `quiet_render()` (section 4) and print
+  `META:` lines as you go, not only at the end.
+- Store the palette as a PNG (`palette_master.png`, N x 1 px), not JSON.
 
 If a call times out, halve the work (fewer frames) and retry once. Never raise
 samples or resolution to fix a problem.
@@ -71,7 +74,7 @@ sc.render.image_settings.color_mode = 'RGBA'
 PITCH = 40
 cam_data = bpy.data.cameras.new("SpriteCam")
 cam_data.type = 'ORTHO'
-cam_data.ortho_scale = 1.64             # calibrate once in the style test, then freeze
+cam_data.ortho_scale = 1.92             # measured in the 2026-12-10 test run; recalibrate (section 2), then freeze
 cam = bpy.data.objects.new("SpriteCam", cam_data)
 sc.collection.objects.link(cam)
 d, target_z = 10.0, 0.8                 # aim at the hips of a ~1.6 unit tall model
@@ -80,8 +83,10 @@ cam.rotation_euler = (math.radians(90 - PITCH), 0, 0)
 sc.camera = cam
 
 # Key light from the screen's upper left, plus a weak fill. No ground plane.
+# Energy 2 with the two-band toon material below gives light, base and shadow.
+# At energy 3 everything lit lands in one flat tone.
 sun = bpy.data.objects.new("Key", bpy.data.lights.new("Key", 'SUN'))
-sun.data.energy = 3.0
+sun.data.energy = 2.0
 sun.rotation_euler = (math.radians(50), 0, math.radians(-35))
 sc.collection.objects.link(sun)
 sc.world = sc.world or bpy.data.worlds.new("World")
@@ -93,24 +98,35 @@ bpy.ops.wm.save_as_mainfile(filepath="/output/studio.blend", compress=True)
 print("META:" + json.dumps({"ortho_scale": cam_data.ortho_scale}))
 ```
 
-## 2. Pivot calibration (feet at pixel 64, 116)
+## 2. Calibration: scale first, then pivot
 
 Model every character with its feet at the world origin, facing -Y (toward the
-camera). Then shift the camera frame so the origin lands on the pivot pixel:
+camera). Calibrate in this order, because changing `ortho_scale` moves the pivot:
 
 ```python
 from bpy_extras.object_utils import world_to_camera_view
 def to_px(world_co):
     v = world_to_camera_view(sc, cam, Vector(world_co))
     return v.x * 128, (1 - v.y) * 128      # x right, y down, like image editors
+
+# 1) Scale. Measure the real silhouette, not the model's height: the 40 degree
+#    pitch adds the body's depth, so 1.6 units tall is NOT 1.6 units on screen.
+body = bpy.data.objects["Body"]
+ys = [to_px(body.matrix_world @ v.co)[1] for v in body.data.vertices]
+height_px = max(ys) - min(ys)
+cam.data.ortho_scale *= height_px / 96
+# 2) Pivot. Only after the scale is final.
+cam.data.shift_x = cam.data.shift_y = 0
 px, py = to_px((0, 0, 0))
-cam.data.shift_x += (px - 64) / 128
-cam.data.shift_y += (116 - py) / 128
+cam.data.shift_x = (px - 64) / 128
+cam.data.shift_y = (116 - py) / 128
+print("META:" + json.dumps({"ortho_scale": cam.data.ortho_scale,
+      "shift": [cam.data.shift_x, cam.data.shift_y]}), flush=True)
 ```
 
-Then measure the head-top pixel with `to_px` and set `ortho_scale` so the model
-is 96 px tall. Save these numbers in `studio.blend` and never change them again,
-so every character shares one pixel scale.
+Repeat once to confirm the height is 96 px, then save `studio.blend` and never
+change these numbers again. Every part file must use the camera from
+`studio.blend`. Delete any other camera before saving a part file.
 
 ## 3. Modeling rules for small sprites
 
@@ -119,31 +135,75 @@ so every character shares one pixel scale.
 - Flat shading (`bpy.ops.object.shade_flat()`), one material per palette color.
 - Exaggerate: a detail smaller than about 0.03 units (2 px) disappears. Make
   shoulders, weapons, helmets and hair larger than real life.
-- Male and female are two shape keys on one base mesh. Set
+- Male and female are two shape keys on one base mesh (code below). Set
   `key_blocks["female"].value = 1.0` before rendering a female set.
-- Glow parts use an Emission shader at strength 2 to 4 in the class accent color.
-
-Toon material (works in Cycles on CPU):
+- Glow parts use an Emission shader at strength 1.0, with the accent's palette
+  color converted to linear (`srgb_to_linear`). Higher strength clips the color
+  off its palette value.
+- All material colors are set in linear space. Convert palette hex values with
+  `srgb_to_linear`, or the render comes out lighter than the palette.
 
 ```python
-def toon_mat(name, rgb):
+def srgb_to_linear(hex_rgb):
+    c = [int(hex_rgb[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)
+
+# Shape keys that actually move vertices. Check the delta: a key whose
+# max delta is 0 does nothing, which the 2026-12-10 test run caught too late.
+def add_shape_key(obj, name, move):        # move(co) -> new co, in object space
+    if not obj.data.shape_keys:
+        obj.shape_key_add(name="Basis")
+    key = obj.shape_key_add(name=name, from_mix=False)
+    for kv, v in zip(key.data, obj.data.vertices):
+        kv.co = move(v.co.copy())
+    delta = max((kv.co - v.co).length for kv, v in zip(key.data, obj.data.vertices))
+    assert delta > 0.01, f"shape key {name} moves nothing (max delta {delta})"
+    print("META:" + json.dumps({"shape_key": name, "max_delta": round(delta, 4)}), flush=True)
+    return key
+```
+
+Toon material (works in Cycles on CPU). Two toon bands mixed half and half give
+the spec's 3 tones: lit by both, lit by one, lit by neither.
+
+```python
+def toon_mat(name, hex_rgb):
     m = bpy.data.materials.new(name); m.use_nodes = True
     nt = m.node_tree; nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")
-    toon = nt.nodes.new("ShaderNodeBsdfToon")
-    toon.component = 'DIFFUSE'
-    toon.inputs["Color"].default_value = (*rgb, 1)
-    toon.inputs["Size"].default_value = 0.6
-    toon.inputs["Smooth"].default_value = 0.0   # hard light/shadow split
-    nt.links.new(toon.outputs[0], out.inputs[0])
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    mix.inputs["Fac"].default_value = 0.5
+    for i, size in ((1, 0.9), (2, 0.35)):          # wide band, narrow band
+        toon = nt.nodes.new("ShaderNodeBsdfToon")
+        toon.component = 'DIFFUSE'
+        toon.inputs["Color"].default_value = (*srgb_to_linear(hex_rgb), 1)
+        toon.inputs["Size"].default_value = size
+        toon.inputs["Smooth"].default_value = 0.0  # hard band edges
+        nt.links.new(toon.outputs[0], mix.inputs[i])
+    nt.links.new(mix.outputs[0], out.inputs[0])
     return m
 ```
+
+Check the tones in the style test: count the distinct colors per material in
+the raw render. Expect 3. Tune the two `Size` values, never the light energy per
+character.
 
 ## 4. Rendering directions and frames
 
 Rotate the character's root (armature or parent empty), never the camera.
 
 ```python
+import os, sys
+def quiet_render():
+    # Send Blender's C-level "Fra:" progress lines to /dev/null during the render,
+    # so they don't use up the 100 KB of stdout the tool returns.
+    sys.stdout.flush()
+    saved, null = os.dup(1), os.open(os.devnull, os.O_WRONLY)
+    os.dup2(null, 1)
+    try:
+        bpy.ops.render.render(write_still=True)
+    finally:
+        os.dup2(saved, 1); os.close(null); os.close(saved)
+
 DIRS = {"s": 0, "sw": -45, "w": -90, "nw": -135, "n": 180}
 root = bpy.data.objects["Root"]
 def render(prefix, action, direction, frames):
@@ -153,7 +213,8 @@ def render(prefix, action, direction, frames):
     for i, f in enumerate(frames):
         sc.frame_set(f)
         sc.render.filepath = f"/output/raw_{prefix}_{action}_{direction}_{i:02d}.png"
-        bpy.ops.render.render(write_still=True)
+        quiet_render()
+        print("META:" + json.dumps({"frame": sc.render.filepath}), flush=True)
 ```
 
 Only S, SW, W, NW and N are rendered. The game mirrors SW, W and NW for SE, E and
@@ -163,20 +224,44 @@ to the action's first slot.
 
 ## 4b. Layered parts (paper doll)
 
-Each part (hair, face, top, hat and so on) is its own sprite layer. Keep parts in
-their own `.blend` files (`part_<slot>_<item>.blend`), each with objects parented
-to the shared armature from `base_body.blend`, so one pose drives everything.
+Each part (hair, face, top, hat and so on) is its own sprite layer, stored in its
+own file `part_<slot>_<item>.blend`. One convention for every part file:
 
-To render one part as a layer, append it into the base body scene, hide every
-other part, and make the body a holdout so it still covers what is behind it:
+- It holds **only the part's mesh objects**: no camera, no light, no body, no
+  armature.
+- Geometry is in **world space at the rest pose**, modeled on the base body.
+- It is bound by **vertex groups named after the armature's bones plus an Armature
+  modifier**, never by `Object.parent`. `bpy.data.libraries.write` follows
+  parents, so a parented part would drag the armature and body into its file.
+
+Save a part file like this:
 
 ```python
-def append_part(path):
+def save_part(objs, path):
+    for ob in objs:
+        mw = ob.matrix_world.copy(); ob.parent = None; ob.matrix_world = mw
+    bpy.data.libraries.write(path, set(objs), fake_user=True)
+```
+
+Load it into the base body scene and bind it to that scene's armature:
+
+```python
+def append_part(path, armature):
     with bpy.data.libraries.load(path) as (src, dst):
-        dst.objects = list(src.objects)
+        dst.objects = [n for n in src.objects]
+    meshes = []
     for ob in dst.objects:
+        if ob is None or ob.type != 'MESH':
+            continue                      # ignore anything that is not part geometry
         sc.collection.objects.link(ob)
-    return dst.objects
+        mod = next((m for m in ob.modifiers if m.type == 'ARMATURE'), None) \
+              or ob.modifiers.new("Armature", 'ARMATURE')
+        mod.object = armature             # rebind to this scene's rig
+        meshes.append(ob)
+    for ob in list(dst.objects):          # drop any stray non-mesh data
+        if ob is not None and ob not in meshes and ob.users == 0:
+            bpy.data.objects.remove(ob)
+    return meshes
 
 def render_layer(part_objs, body_objs, out_path):
     for ob in sc.objects:
@@ -185,7 +270,7 @@ def render_layer(part_objs, body_objs, out_path):
     for ob in body_objs:
         ob.is_holdout = True        # body occludes, but is not drawn
     sc.render.filepath = out_path
-    bpy.ops.render.render(write_still=True)
+    quiet_render()
     for ob in body_objs:
         ob.is_holdout = False
 ```
@@ -228,10 +313,17 @@ def pixel_pass(arr, palette, outline_factor=0.45):
     out[..., :3] = np.where(alpha[..., None], snapped, 0)
     out[..., 3] = alpha.astype(np.float32)
     # 1 px outline: transparent pixels touching an opaque 4-neighbor.
+    # Shift with zero padding, not np.roll, which wraps pixels to the far edge.
+    def shift(a, dy, dx):
+        out_a = np.zeros_like(a)
+        h, w = a.shape[:2]
+        out_a[max(dy, 0):h + min(dy, 0), max(dx, 0):w + min(dx, 0)] = \
+            a[max(-dy, 0):h + min(-dy, 0), max(-dx, 0):w + min(-dx, 0)]
+        return out_a
     edge = np.zeros_like(alpha); src = np.zeros_like(rgb)
     for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        nb = np.roll(np.roll(alpha, dy, 0), dx, 1)
-        nbc = np.roll(np.roll(out[..., :3], dy, 0), dx, 1)
+        nb = shift(alpha, dy, dx)
+        nbc = shift(out[..., :3], dy, dx)
         new = nb & ~alpha & ~edge
         src[new] = nbc[new]; edge |= new
     dark = src * outline_factor
@@ -253,7 +345,7 @@ numpy array top-down, paste each `spr_*.png`, and save with `save_rgba`.
 
 ## 7. Self-check before reporting
 
-Print a `META:` line per character with: frame count, colors used, min and max
-alpha values, character height in px (S idle), foot row per frame, and any frame
-whose opaque pixels touch the cell edge. A clean exit code is not proof of good
+Print a `META:` line per part with: frame count, colors used, min and max
+alpha values, height in px (S idle), foot row per frame, any frame whose opaque
+pixels touch the cell edge, and the max delta of every shape key. A clean exit code is not proof of good
 art. Say plainly when a person still needs to look at the sprites.

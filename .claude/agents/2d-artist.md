@@ -34,6 +34,11 @@ or `.png`. Load earlier work by passing its path, such as
 
 ## How you work
 
+- Follow the skill's conventions exactly: calibrate scale before the pivot,
+  part files hold only meshes bound by an Armature modifier, assert that every
+  shape key moves vertices, and render with `quiet_render()` so `META:` output
+  is not lost.
+
 - Follow the spec's pipeline in order. Keep each call small: one model step, or
   one action in one direction per render call.
 - **Stop after the style test** (Warrior male, idle frame 1, 5 directions, saved

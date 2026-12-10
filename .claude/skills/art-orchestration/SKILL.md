@@ -29,6 +29,10 @@ For unattended runs that survive Claude usage limits, use the supervisor instead
 `python scripts/art_supervisor.py --scope warrior_m --allowed-tools "..."`.
 See the status line section at the end.
 
+The `2d-artist` and `art-director` agents load only when Claude runs from this
+repo's root. From another folder or a worktree, start general agents and tell
+them to read `.claude/agents/<name>.md` first.
+
 Inside an interactive session, start each `2d-artist` and `art-director` task as
 a background agent and keep working while they run.
 
@@ -133,9 +137,12 @@ allowance. It saves its report to `docs/art/reviews/`.
   to you, record each step there too, with the model, input and output tokens,
   and cost. Read `studio://telemetry/budget` before each stage. If the daily USD
   cap is reached, stop.
-- Default split of `budget_tokens`: preflight 5%, each artist round 50% of the
-  stage allowance, each audit 30%, and a 15% reserve for the final audit and
-  report. Divide the remainder evenly between the stages in scope.
+- Default split of `budget_tokens`: preflight 5% and a 15% reserve for the final
+  audit and report. Divide the other 80% evenly between the stages in scope. Within
+  a stage: round 1 gets 35% for the artist and 20% for the audit. Rounds 2 and 3
+  share the remaining 45%, because revisions are smaller than first passes. The
+  first test run used about 110k to 170k tokens per artist step and 105k to 155k
+  per audit.
 - Before every brief, check the remaining budget. If the next step would push
   the run past **80% of `budget_tokens`**, finish the current stage only. Then
   write the log and report to LEO with what is done, what is left, and an

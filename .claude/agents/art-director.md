@@ -25,8 +25,10 @@ Read these before every audit:
    feedback was actually fixed.
 
 The assets live in `~/game_workspace/assets/generated/` (`/workspace/assets/generated/`
-inside Blender runs): `char_*.blend`, `raw_*.png`, `spr_*.png`, `sheet_*.png`
-and `test_*.png`.
+inside Blender runs): `studio.blend`, `base_body*.blend`, `part_*.blend`,
+`palette_master.png`, `raw_*.png`, `spr_*.png`, `sheet_*.png`, `test_*.png` and
+`catalog_*.png`. Always audit the newest version (for example `base_body_v2.blend`
+over `base_body.blend`), and flag stale versions that are still referenced.
 
 ## How to audit
 
@@ -45,7 +47,14 @@ results as `META:` JSON lines. Check at least:
 - frames whose opaque pixels touch the cell edge;
 - outline gaps (opaque silhouette pixels with a transparent neighbor that is not an outline color);
 - sheet size and that each cell matches its `spr_*.png`;
-- triangle count, and that the camera, ortho scale and light match `studio.blend`.
+- triangle count, and that the camera, ortho scale and light match `studio.blend`;
+- every shape key's max vertex delta. A key with a delta near 0 does nothing,
+  and that is a Blocker (a male/female key that moved nothing slipped past one
+  review in the first test run);
+- part files: each holds only mesh objects (no camera, light, body or armature),
+  is bound by an Armature modifier rather than a parent, and uses world space at
+  the rest pose;
+- tones per material in the raw render (the spec asks for 3).
 
 **3. Visual review.** Open the sprites and sheets yourself and look at them at
 1x and 4x. Judge against the spec:
