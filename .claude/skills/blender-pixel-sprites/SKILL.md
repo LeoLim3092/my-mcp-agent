@@ -161,6 +161,43 @@ NE. Render at most one action in one direction per call. On Blender 4.4 or later
 if an assigned action does not play, also set `arm.animation_data.action_slot`
 to the action's first slot.
 
+## 4b. Layered parts (paper doll)
+
+Each part (hair, face, top, hat and so on) is its own sprite layer. Keep parts in
+their own `.blend` files (`part_<slot>_<item>.blend`), each with objects parented
+to the shared armature from `base_body.blend`, so one pose drives everything.
+
+To render one part as a layer, append it into the base body scene, hide every
+other part, and make the body a holdout so it still covers what is behind it:
+
+```python
+def append_part(path):
+    with bpy.data.libraries.load(path) as (src, dst):
+        dst.objects = list(src.objects)
+    for ob in dst.objects:
+        sc.collection.objects.link(ob)
+    return dst.objects
+
+def render_layer(part_objs, body_objs, out_path):
+    for ob in sc.objects:
+        if ob.type == 'MESH':
+            ob.hide_render = ob not in part_objs and ob not in body_objs
+    for ob in body_objs:
+        ob.is_holdout = True        # body occludes, but is not drawn
+    sc.render.filepath = out_path
+    bpy.ops.render.render(write_still=True)
+    for ob in body_objs:
+        ob.is_holdout = False
+```
+
+Render the body layer itself with every part hidden and no holdout. Head parts
+(face, hair, hat, earrings) render only the 5 directions and 3 head poses. For
+each body frame, print the `head_anchor` bone's head position in pixels with
+`to_px`, so the orchestrator can write `anchors_<sex>.json`.
+
+For the catalog test, stack layers in numpy in the spec's draw order: paste each
+layer where its alpha is 1. Add a 128 px cell per part to the catalog strip.
+
 ## 5. Pixel pass in numpy (separate call)
 
 Blender stores image rows bottom to top. Flip to top-down to work, and flip back

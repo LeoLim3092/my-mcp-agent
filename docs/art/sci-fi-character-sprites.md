@@ -14,7 +14,7 @@ The agent builds every character as a low-poly 3D model in Blender, renders it f
 | Mage | INT | Psionic tech-caster | Ranged spells |
 | Ranger | DEX | Recon sharpshooter | Long-range weapon |
 
-Out of scope for this spec: monsters, NPCs, maps, headgear items and UI art.
+Characters are built as layered parts (a paper doll), so players can mix hairstyles, faces, clothing and accessories. See Modular parts. Out of scope for this spec: monsters, NPCs, maps and UI art.
 
 **Hard rule:** all designs are original. Do not copy Ragnarok Online characters, outfits, sprites or palettes. Take only the general presentation (chibi proportions, camera angle, 8 directions) from it.
 
@@ -105,19 +105,73 @@ Each class has one silhouette rule that must read at 96 px, even in solid black.
 
 That makes 25 frames in each of 5 directions, so 125 sprites per character and 750 for all six.
 
+## Modular parts (paper doll)
+
+Every character is drawn from separate part layers that the game stacks at runtime, like classic 2D MMOs do. Each part is its own sprite set rendered from the same camera, pose and frame as the body, so any combination lines up pixel for pixel.
+
+**Slots and minimum counts (per sex unless noted)**
+
+| Slot | Region | Minimum | Items |
+| --- | --- | --- | --- |
+| Body | Body | 1 per sex | Base body in a neutral bodysuit, skin set 1 or 2 |
+| Class outfit | Body | 3 (one per class) | Warrior exo-armor, Mage tech-coat, Ranger recon suit. Replaces top, bottom, gloves and feet. |
+| Weapon | Body | 3 (one per class) | Plasma greatsword, holo-staff, rail rifle |
+| Top | Body | 3 | Crew tee, zip jacket, armored vest |
+| Bottom | Body | 3 | Cargo pants, shorts with leggings, utility skirt |
+| Gloves | Body | 3 | Fingerless, tactical, tech gauntlet |
+| Feet | Body | 3 | Sneakers, combat boots, mag boots |
+| Belt | Body | 3 | Utility belt, holster belt, energy-cell belt |
+| Necklace | Body | 3 | Dog tags, data-chip pendant, glowing collar |
+| Face | Head | 5 male, 5 female | See faces below |
+| Hair | Head | 20 (shared list, fitted to each sex) | See hairstyles below |
+| Hat | Head | 3 | Cap with visor, headset band, beanie |
+| Earrings | Head | 3 | Studs, hoops, cyber ear-cuff |
+
+That is 3 class outfits for each of 2 sexes, 20 hairstyles, 5 + 5 faces, 6 baseline clothing items and 18 accessories per sex.
+
+**Faces**
+
+- Male: Determined (sharp brows), Calm (soft eyes), Scarred (cheek scar), Grinning (open smile), Visor-eye (one cyber eye).
+- Female: Bright (big eyes), Cool (half-lidded), Freckled, Fierce (angled brows), Cyber-tattoo (glowing cheek line).
+
+**Hairstyles (20)**
+
+Buzz cut, crew cut, undercut, mohawk, spiky, slick back, side part, messy medium, man bun, dreadlocks, pixie, bob, long straight, high ponytail, side ponytail, twin tails, braid, wavy long, space buns, half-shaved. Each is modeled once and fitted to the male and female heads with a shape key.
+
+**Clothing box (extensible)**
+
+Top and bottom are open slots. A new item is one `.blend` file named `part_<slot>_<item>.blend`, parented to the shared armature, and rendered with the same script as the existing items. Adding an item needs no change to the body, camera or other parts.
+
+**How layers are rendered**
+
+- Render each part on its own, with the base body set as a holdout (`object.is_holdout = True`) so the body still hides the parts behind it. Never render two parts into one image.
+- The game stacks layers in a fixed draw order per direction. Front-facing (S, SW, W): body, feet, bottom, top, belt, gloves, necklace, face, hair, earrings, hat, weapon. Back-facing (NW, N): weapon first, then the same order.
+- The class outfit hides the top, bottom, gloves and feet layers when equipped. Hats sit over every hairstyle. Each hairstyle has an `under_hat` shape key, rendered as a second variant, that flattens the crown.
+- Head parts (face, hair, hat and earrings) are rendered only in 5 directions and 3 head poses (upright, hurt tilt, lying). The body animation exports a head anchor point for every frame, and the game places the head layers on it. This cuts head-part renders by about 90%.
+
+**Render volume (estimate)**
+
+| Group | Part sets | Frames each | Frames |
+| --- | --- | --- | --- |
+| Body-region parts (body, 3 outfits, 3 weapons, 18 clothing and accessory items) x 2 sexes | 50 | 125 | 6,250 |
+| Head parts (5 faces, 40 hair variants, 3 hats, 3 earrings) x 2 sexes | 102 | 15 | 1,530 |
+| Total | | | 7,780 |
+
+At about 8 frames per 30-second call, that is roughly 1,000 Blender calls, or 7 to 9 hours of rendering. The orchestrator must spread this across runs and budget for it.
+
 ## Pipeline
 
-The agent works in this order and stops for LEO's approval after step 4, before rendering at full scale.
+The agent works in this order and stops for LEO's approval after steps 4 and 5, before rendering at full scale.
 
 1. **Studio scene.** Write `studio.blend` with the camera, lights, render settings and pivot marker from Art direction. Every later file is built from it.
-2. **Base body.** Model `base_body.blend` with the `male` and `female` shape keys and the armature. Print the triangle count and the head-to-height ratio to stdout.
-3. **One character.** Pass `base_body.blend` in as `blend_file`, add the Warrior gear and weapon, and save it as `char_warrior_m.blend`.
-4. **Style test.** Render Warrior male idle frame 1 in all 5 directions, run the pixel pass, and export a 5-cell strip `test_warrior_m_v1.png`. Show it to LEO and wait for approval or notes.
-5. **Remaining characters.** Build the other 5 `.blend` files the same way.
-6. **Animation.** Key each action as a named action on the armature (`idle`, `walk`, `attack`, `skill`, `hurt`, `dead`), with the frame counts from Class designs.
-7. **Render.** One call per character, action and direction. Rotate the character root to the direction, render each frame to `/output` as raw PNG, and print a `META:` line.
+2. **Base body.** Model `base_body.blend` with the `male` and `female` shape keys, the armature and a `head_anchor` bone. Print the triangle count and the head-to-height ratio to stdout.
+3. **One character.** Build the Warrior outfit and weapon as parts on the base body and save `part_outfit_warrior.blend` and `part_weapon_warrior.blend`.
+4. **Style test.** Render Warrior male idle frame 1 in all 5 directions as layers, run the pixel pass, stack them, and export a 5-cell strip `test_warrior_m_v1.png`. Show it to LEO and wait for approval or notes.
+5. **Catalog test.** Model every part in Modular parts at its minimum count. Render each one once (S direction, idle frame 0, both sexes) and stack it on the base body. Export `catalog_m.png` and `catalog_f.png`, one 128 px cell per part with the part name under it. This proves the spec covers every slot before full production. Show it to LEO.
+6. **Animation.** Key each action as a named action on the shared armature (`idle`, `walk`, `attack`, `skill`, `hurt`, `dead`), with the frame counts from Class designs. Export the head anchor per frame.
+7. **Render.** One call per part, action and direction. Body-region parts render every frame. Head parts render the 5 directions and 3 head poses. Print a `META:` line per call.
 8. **Pixel pass.** In a separate call, read the raw PNGs from `/workspace`, then snap to the palette, set hard alpha, add the outline, and save the final frames.
-9. **Sheets.** Pack each character's final frames into one sheet with the layout under Outputs.
+9. **Sheets.** Pack each part's final frames into one sheet with the layout under Outputs.
 10. **Check.** Run the acceptance checklist and report any frame that fails it.
 
 If a call times out, the agent halves the work in that call (fewer frames) and retries once. It must never raise the sample count or the resolution to fix a problem.
@@ -128,31 +182,40 @@ All files publish to `~/game_workspace/assets/generated/`. Class codes are `warr
 
 | File | Pattern | Example |
 | --- | --- | --- |
-| Character model | `char_<class>_<sex>.blend` | `char_mage_f.blend` |
-| Raw render | `raw_<class>_<sex>_<action>_<dir>_<frame>.png` | `raw_mage_f_walk_sw_03.png` |
-| Final frame | `spr_<class>_<sex>_<action>_<dir>_<frame>.png` | `spr_mage_f_walk_sw_03.png` |
-| Sprite sheet | `sheet_<class>_<sex>.png` | `sheet_mage_f.png` |
+| Part model | `part_<slot>_<item>.blend` | `part_hair_twin_tails.blend` |
+| Raw render | `raw_<sex>_<slot>_<item>_<action>_<dir>_<frame>.png` | `raw_f_top_zip_jacket_walk_sw_03.png` |
+| Final frame | `spr_<sex>_<slot>_<item>_<action>_<dir>_<frame>.png` | `spr_f_top_zip_jacket_walk_sw_03.png` |
+| Head part frame | `spr_<sex>_<slot>_<item>_<pose>_<dir>.png` | `spr_m_face_scarred_upright_s.png` |
+| Part sheet | `sheet_<sex>_<slot>_<item>.png` | `sheet_f_top_zip_jacket.png` |
+| Head anchors | `anchors_<sex>.json` (written by the orchestrator from `META:` lines) | `anchors_m.json` |
 | Style test | `test_<class>_<sex>_v<n>.png` | `test_warrior_m_v1.png` |
+| Catalog test | `catalog_<sex>.png` | `catalog_f.png` |
+
+Slots are `body`, `outfit`, `weapon`, `top`, `bottom`, `gloves`, `feet`, `belt`, `necklace`, `face`, `hair`, `hat` and `earrings`. Items use lowercase snake case. Hair `under_hat` variants add `_uh` to the item name.
 
 Frame numbers are two digits starting at `00`.
 
-**Sheet layout.** Each cell is 128 x 128 px. A sheet has 8 columns (frames) and 30 rows: the 6 actions in the order idle, walk, attack, skill, hurt, dead, and the 5 directions in the order S, SW, W, NW, N within each action. That makes a 1024 x 3840 px sheet. Unused cells stay fully transparent. Because the layout is fixed, the game can find any frame without a metadata file.
+**Sheet layout.** Each cell is 128 x 128 px. A sheet has 8 columns (frames) and 30 rows: the 6 actions in the order idle, walk, attack, skill, hurt, dead, and the 5 directions in the order S, SW, W, NW, N within each action. That makes a 1024 x 3840 px sheet. Unused cells stay fully transparent. Head part sheets are 640 x 384 px: 5 columns (S, SW, W, NW, N) by 3 rows (upright, hurt, lying). Because the layouts are fixed, the game can find any frame without a metadata file.
 
 ## Acceptance checklist
 
 A character set is done when every item below holds. The agent checks the measurable items in a script and prints the results.
 
-- [ ] All 125 final frames and the sheet exist with the names under Outputs.
+- [ ] The catalog test shows every slot at its minimum count for both sexes: 3 class outfits, 3 weapons, 20 hairstyles, 5 faces, and 3 each of top, bottom, gloves, feet, belt, necklace, hat and earrings.
+- [ ] Every part has all its frames and its sheet, named as under Outputs.
+- [ ] Any combination of parts stacks with no gaps or misaligned pixels. Check at least 10 random combinations per sex.
+- [ ] Every hairstyle looks right under every hat (using its `under_hat` variant).
+- [ ] Head layers sit on the head anchor in every body frame, within 1 px.
 - [ ] Every pixel's alpha is either 0 or 255.
-- [ ] Every opaque pixel's color is in the master palette, and the character uses 24 colors or fewer.
+- [ ] Every opaque pixel's color is in the master palette, and a stacked character uses 24 colors or fewer.
 - [ ] The character's height is 88 to 104 px in the S direction idle frame.
 - [ ] The feet sit on row 116 in every idle and walk frame, plus or minus 1 px.
 - [ ] No frame touches the edge of its 128 px cell.
-- [ ] The 1 px outline is unbroken around the silhouette.
-- [ ] The class is recognizable from the black silhouette alone at 1x zoom.
+- [ ] The 1 px outline is unbroken around the stacked silhouette.
+- [ ] Each class outfit is recognizable from the black silhouette alone at 1x zoom.
 - [ ] Mirrored SE, E and NE frames look correct, including the weapon hand.
 - [ ] Male and female versions are clearly the same class side by side.
-- [ ] LEO approved the style test before full production.
+- [ ] LEO approved the style test and the catalog test before full production.
 
 **Open questions for LEO**
 

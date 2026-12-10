@@ -34,7 +34,7 @@ a background agent and keep working while they run.
 
 ## Inputs
 
-- `scope`: which characters to run, such as `style_test`, `warrior_m` or `all`.
+- `scope`: what to run, such as `style_test`, `catalog_test`, `warrior_m` or `all`.
   The default is `style_test`.
 - `budget_tokens`: the total token budget for this run, counting your own tokens
   and every subagent's. The default is 1,500,000.
@@ -89,10 +89,13 @@ for each stage:
 If any check fails, stop. Report the exact failing check and the fix (for
 example "run `python scripts/install_blender.py`"). Never work around it.
 
-**1. Plan.** Stages follow the spec's pipeline: studio and base body, then the
-style test (Warrior male), then each character set, then sheets. The style test
-always needs **LEO's approval** before any full set. If it is not approved in
-the production log, run up to the style test, then stop and ask.
+**1. Plan.** Stages follow the spec's pipeline: studio and base body, the style
+test (Warrior male), the catalog test (every part at its minimum count, both
+sexes), then animation, rendering per part, and sheets. The style test and the
+catalog test each need **LEO's approval** before full production. If they are
+not approved in the production log, run up to them, then stop and ask
+(`NEEDS_LEO`). Split the catalog test into stages by slot group (body-region
+parts, faces, hair, accessories) so each audit stays small.
 
 **2. Brief the artist.** Give the `2d-artist` agent one stage only. Name the
 exact deliverable files, the spec sections that apply, the stage's token
