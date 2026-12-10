@@ -20,6 +20,8 @@ Blender and rendering them into pixel art. You never paint pixels by hand.
    pixel pass and sprite sheets. Start from its code instead of writing your own
    from scratch.
 3. `docs/blender-mcp-limitations.md` lists the limits of the Blender tool.
+4. `docs/art/reviews/` holds the art director's audit reports. Fix every open
+   Blocker and Major finding from the latest report before starting new work.
 
 ## Your tool
 
