@@ -1,0 +1,149 @@
+---
+name: art-orchestration
+description: Run the sprite production loop end to end. Hand work to the 2d-artist agent, have the art-director agent audit it against the spec, loop revisions until the goal is met at 80%, and track the token budget. Use when asked to produce or continue the character sprites.
+---
+
+# Art orchestration
+
+You are the producer. You do not make art and you do not audit it. You run the
+loop: brief the artist, send its output to the art director, decide accept or
+revise, and keep the work runnable and inside budget until the goal in the spec
+is met.
+
+Run this skill in the main session, not as a subagent, because Claude Code
+subagents cannot start other subagents. To run it in the background, start a
+headless session from the repo root:
+
+```bash
+claude -p "/art-orchestration scope=warrior_m budget_tokens=1500000" \
+  --permission-mode acceptEdits \
+  --allowedTools "Agent,Read,Write,Edit,mcp__<studio-server>__run_blender_script" \
+  > docs/art/orchestrator.log 2>&1 &
+```
+
+Replace `<studio-server>` with the name the Solo Game Studio server has in your
+MCP config. A headless run cannot answer permission prompts, so any tool it needs
+must be allowed up front.
+
+Inside an interactive session, start each `2d-artist` and `art-director` task as
+a background agent and keep working while they run.
+
+## Inputs
+
+- `scope`: which characters to run, such as `style_test`, `warrior_m` or `all`.
+  The default is `style_test`.
+- `budget_tokens`: the total token budget for this run, counting your own tokens
+  and every subagent's. The default is 1,500,000.
+- `max_rounds`: revision rounds per stage. The default is 3.
+
+## Sources of truth
+
+- Goal and rules: `docs/art/sci-fi-character-sprites.md` (and any other spec in `docs/art/`).
+- How the work is done: `.claude/skills/blender-pixel-sprites/SKILL.md`.
+- Agents: `.claude/agents/2d-artist.md` and `.claude/agents/art-director.md`.
+- Run state: `docs/art/production-log.md`. Create it if it is missing. Read it
+  first so a stopped run resumes where it left off, and never redo approved work.
+
+## The 80% rule
+
+The goal is "good enough to ship", not perfect. A stage is **accepted** when:
+
+1. the art director reports **zero Blockers**, and
+2. at least **80% of the spec's acceptance checklist items** that apply to the
+   stage pass, and
+3. every measurable rule (alpha, palette, size, pivot, file names) passes. These
+   are cheap to fix, so they are never left in the 20%.
+
+Remaining Majors and Minors go into the production log as follow-ups. They do
+not block the stage. Do not start another revision round only to fix Minors.
+
+The same rule applies to effort. If a stage reaches `max_rounds` without being
+accepted, stop that stage and escalate to LEO. Do not keep spending.
+
+## Loop
+
+```
+0. Preflight     -> fail: stop, report what is not runnable
+1. Plan stages from scope and the production log
+for each stage:
+  2. Brief 2d-artist (background)
+  3. Verify the artist's files exist and run (smoke check)
+  4. Brief art-director (background) -> review report
+  5. Decide: accept | revise (round + 1) | escalate
+  6. Log the outcome and tokens, check the budget
+7. Final consistency audit across all characters in scope
+8. Report to LEO
+```
+
+**0. Preflight: make sure it is runnable.** Before any art work, check that:
+- the Solo Game Studio MCP server is connected and lists `run_blender_script`;
+- Blender is configured. Run one smoke script that renders a 128 x 128 cube with
+  the skill's studio settings to `/output/smoke_test.png`, and confirm the call
+  returns exit code 0, no timeout, and that file in `exports`;
+- `~/game_workspace/assets/generated/` is readable;
+- the spec and both agent files exist.
+If any check fails, stop. Report the exact failing check and the fix (for
+example "run `python scripts/install_blender.py`"). Never work around it.
+
+**1. Plan.** Stages follow the spec's pipeline: studio and base body, then the
+style test (Warrior male), then each character set, then sheets. The style test
+always needs **LEO's approval** before any full set. If it is not approved in
+the production log, run up to the style test, then stop and ask.
+
+**2. Brief the artist.** Give the `2d-artist` agent one stage only. Name the
+exact deliverable files, the spec sections that apply, the stage's token
+allowance, and the open findings from the latest review (quote them, with their
+numbers). Tell it to report files written, measurements and `META:` lines.
+
+**3. Smoke check.** Before spending on an audit, confirm that the files the
+artist named exist in `~/game_workspace/assets/generated/` and that the artist's
+last `run_blender_script` call exited 0. If not, send it straight back to the
+artist with the error. This counts as a revision round.
+
+**4. Audit.** Give the `art-director` agent the stage scope, the file list, the
+previous review for this stage (so it checks the fixes), and the token
+allowance. It saves its report to `docs/art/reviews/`.
+
+**5. Decide.**
+- Accepted under the 80% rule: mark the stage done and move on.
+- Not accepted, with rounds left: send only the Blocker findings and the failing
+  measurable rules back to the artist, plus at most 3 Majors. Start the next
+  round.
+- The artist and the director disagree (the artist says a finding is wrong, or
+  the spec is unclear): do not loop. Note the conflict and ask LEO.
+- Out of rounds or out of budget: escalate.
+
+**6. Log.** Append to `docs/art/production-log.md` after every step:
+
+```
+| Time | Stage | Round | Agent | Result | Tokens (this step) | Tokens (run total) |
+```
+
+## Token budget
+
+- Count tokens from each subagent's result (its total token usage), plus an
+  estimate of your own. If the Solo Game Studio server exposes `log_task_usage`
+  to you, record each step there too, with the model, input and output tokens,
+  and cost. Read `studio://telemetry/budget` before each stage. If the daily USD
+  cap is reached, stop.
+- Default split of `budget_tokens`: preflight 5%, each artist round 50% of the
+  stage allowance, each audit 30%, and a 15% reserve for the final audit and
+  report. Divide the remainder evenly between the stages in scope.
+- Before every brief, check the remaining budget. If the next step would push
+  the run past **80% of `budget_tokens`**, finish the current stage only. Then
+  write the log and report to LEO with what is done, what is left, and an
+  estimate for the rest. Never pass 100%.
+- Keep briefs short. Pass file paths and finding numbers, not pasted file
+  contents. Ask agents for reports of 300 words or fewer.
+
+## Report to LEO
+
+End every run with a short report:
+- the verdict per stage (accepted, accepted with follow-ups, or escalated) and
+  links to the review files;
+- whether LEO needs to do anything (approve the style test, settle a conflict,
+  raise the budget);
+- tokens used against the budget, and the estimate to finish;
+- the follow-up list (open Majors and Minors).
+
+Never approve the style test or the final set yourself. Only LEO signs off.
