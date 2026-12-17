@@ -58,9 +58,9 @@ Characters are chibi, about 3.5 heads tall, and read clearly at 96 px tall. The 
 
 **Pixel rules**
 
-- Sprite cell is 128 x 128 px. The character is 96 px tall (plus or minus 8 px). Feet touch the pivot at pixel (64, 116).
+- Sprite cell is 128 x 128 px. The character is 96 px tall (plus or minus 8 px). The ground point under the feet (the world origin) sits on the pivot at pixel (64, 116). Toes may reach a few px lower because the camera looks down.
 - Render settings: Cycles on CPU, 16 samples, denoising off, pixel filter width 0.01 px, transparent film.
-- After rendering, snap every pixel to the character's palette (16 to 24 colors drawn from a 32-color master palette). Alpha is either 0 or 255, never partial.
+- After rendering, snap every pixel to the 32-color master palette, with at most 12 colors per part. Alpha is either 0 or 255, never partial.
 - Add a 1 px outline around the silhouette, using a darker shade of the neighboring color, not pure black.
 - Shading uses 3 tones per material: light, base and shadow. Use no gradients or dithering on characters.
 - Glow accents (visors, energy blades, conduits) use the class accent color at full brightness. They are the only fully saturated pixels on the sprite.
@@ -124,7 +124,7 @@ Every character is drawn from separate part layers that the game stacks at runti
 | Necklace | Body | 3 | Dog tags, data-chip pendant, glowing collar |
 | Face | Head | 5 male, 5 female | See faces below |
 | Hair | Head | 20 (shared list, fitted to each sex) | See hairstyles below |
-| Hat | Head | 3 | Cap with visor, headset band, beanie |
+| Hat | Head | 3, plus class headgear | Cap with visor, headset band, beanie. Class headgear: `warrior_helmet`, `ranger_hood` (hood and scarf on male, visor on female) |
 | Earrings | Head | 3 | Studs, hoops, cyber ear-cuff |
 
 That is 3 class outfits for each of 2 sexes, 20 hairstyles, 5 + 5 faces, 6 baseline clothing items and 18 accessories per sex.
@@ -146,8 +146,13 @@ Top and bottom are open slots. A new item is one `.blend` file named `part_<slot
 
 - Render each part on its own, the weapon included, with the base body set as a holdout (`object.is_holdout = True`) so the body still hides the parts behind it. Never render two parts into one image.
 - The game stacks layers in a fixed draw order per direction. Front-facing (S, SW, W): body, feet, bottom, top, belt, gloves, necklace, face, hair, earrings, hat, weapon. Back-facing (NW, N): weapon first, then the same order.
-- The class outfit hides the top, bottom, gloves and feet layers when equipped. Hats sit over every hairstyle. Each hairstyle has an `under_hat` shape key, rendered as a second variant, that flattens the crown.
+- The class outfit hides the top, bottom, gloves and feet layers when equipped. Hats sit over every hairstyle. Each hairstyle has an `under_hat` shape key, rendered as a second variant, that flattens the crown. Class helmets, hoods and visors are `hat` items, never part of the outfit mesh, so they draw over the hair. Hats that cover the crown use the `under_hat` hair; open ones (female Ranger visor, headset band) use the normal hair.
 - Head parts (face, hair, hat and earrings) are rendered only in 5 directions and 3 head poses (upright, hurt tilt, lying). The body animation exports a head anchor point for every frame, and the game places the head layers on it. This cuts head-part renders by about 90%.
+
+**Engine rules**
+
+- Stack the layers at runtime in the draw order above. Class headgear goes in the hat slot, so wearing another hat replaces it and the armor stays on.
+- Place each sprite by its pivot (64, 116) on the character's ground point. Hills, floors and jumps move the sprite on screen; the sprite itself holds no height.
 
 **Render volume (estimate)**
 
@@ -207,9 +212,9 @@ A character set is done when every item below holds. The agent checks the measur
 - [ ] Every hairstyle looks right under every hat (using its `under_hat` variant).
 - [ ] Head layers sit on the head anchor in every body frame, within 1 px.
 - [ ] Every pixel's alpha is either 0 or 255.
-- [ ] Every opaque pixel's color is in the master palette, and a stacked character uses 24 colors or fewer.
+- [ ] Every opaque pixel's color is in the master palette, and each part uses 12 colors or fewer.
 - [ ] The character's height is 88 to 104 px in the S direction idle frame.
-- [ ] The feet sit on row 116 in every idle and walk frame, plus or minus 1 px.
+- [ ] The ground point projects to pixel (64, 116), plus or minus 1 px, in every idle and walk frame.
 - [ ] No frame touches the edge of its 128 px cell.
 - [ ] The 1 px outline is unbroken around the stacked silhouette.
 - [ ] Each class outfit is recognizable from the black silhouette alone at 1x zoom.
@@ -219,6 +224,5 @@ A character set is done when every item below holds. The agent checks the measur
 
 **Open questions for LEO**
 
-- Should hair hide under the Warrior helmet and the Ranger hood and visor? The first test run drew hair over them.
 - Is 96 px the right character height for the game's camera and screen resolution?
 - Should Ranger use the rail rifle or the energy longbow?
