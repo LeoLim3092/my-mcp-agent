@@ -53,7 +53,7 @@ Characters are chibi, about 3.5 heads tall, and read clearly at 96 px tall. The 
 
 - Orthographic camera, pitched 40 degrees down from horizontal, centered on the character's hips.
 - One fixed ortho scale for all six characters, so every class is drawn at the same pixel scale.
-- 8 facing directions made by rotating the character in 45 degree steps, never the camera. Render 5 directions: S, SW, W, NW and N. Make SE, E and NE in-engine by mirroring SW, W and NW. Asymmetric gear (a weapon in one hand) must still look right when mirrored.
+- 8 facing directions made by rotating the character in 45 degree steps, never the camera. Render 5 directions: S, SW, W, NW and N. Make SE, E and NE in-engine by mirroring SW, W and NW. Weapons are carried on the back in idle, walk, hurt and dead, and held in the hand in attack and skill (also when attacking on the move). A hand-held weapon may switch hands when mirrored.
 - One sun light from the upper left of the screen, at the same angle in every render, plus a soft fill. No cast shadow on the ground. The game draws a separate blob shadow.
 
 **Pixel rules**
@@ -145,7 +145,7 @@ Top and bottom are open slots. A new item is one `.blend` file named `part_<slot
 **How layers are rendered**
 
 - Render each part on its own, the weapon included, with the base body set as a holdout (`object.is_holdout = True`) so the body still hides the parts behind it. Never render two parts into one image.
-- The game stacks layers in a fixed draw order per direction. Front-facing (S, SW, W): body, feet, bottom, top, belt, gloves, necklace, face, hair, earrings, hat, weapon. Back-facing (NW, N): weapon first, then the same order.
+- The game stacks layers in a fixed draw order per direction. Front-facing (S, SW, W): body, feet, bottom, top, belt, gloves, necklace, face, hair, earrings, hat, weapon. Back-facing (NW, N): weapon first, then the same order. That is for a weapon in the hand. A weapon carried on the back reverses it: drawn first in S, SW and W, and last in NW and N.
 - The class outfit hides the top, bottom, gloves and feet layers when equipped. Hats sit over every hairstyle. Each hairstyle has an `under_hat` shape key, rendered as a second variant, that flattens the crown. Class helmets, hoods and visors are `hat` items, never part of the outfit mesh, so they draw over the hair. Hats that cover the crown use the `under_hat` hair; open ones (female Ranger visor, headset band) use the normal hair.
 - Head parts (face, hair, hat and earrings) are rendered only in 5 directions and 3 head poses (upright, hurt tilt, lying). The body animation exports a head anchor point for every frame, and the game places the head layers on it. This cuts head-part renders by about 90%.
 
@@ -218,9 +218,11 @@ A character set is done when every item below holds. The agent checks the measur
 - [ ] No frame touches the edge of its 128 px cell.
 - [ ] The 1 px outline is unbroken around the stacked silhouette.
 - [ ] Each class outfit is recognizable from the black silhouette alone at 1x zoom.
-- [ ] Mirrored SE, E and NE frames look correct, including the weapon hand.
+- [ ] Mirrored SE, E and NE frames look correct. A hand-held weapon may switch hands.
 - [ ] Male and female versions are clearly the same class side by side.
 - [ ] LEO approved the style test and the catalog test before full production.
+
+LEO approved the style test and the catalog test images on 2026-12-17.
 
 **Open questions for LEO**
 

@@ -18,3 +18,9 @@ Tokens: subagent totals from the Agent results; producer tokens are estimates.
 | 2026-12-10 10:24 | catalog_test | 1 | producer | Decision: NEEDS_LEO, not a revision. Failing items rest on spec decisions only LEO can make (frozen palette lacks navy/olive/sand + 2nd skin set; 24-colour cap vs free mixing; foot-row wording; hair under helmets). Copied test_warrior_m_v1.png, catalog_m.png, catalog_f.png to docs/art/test-output/. Subagents 703,972 tokens; run total ~900,000 of 1,500,000 (60%). | ~10,000 | ~900,000 |
 
 ORCHESTRATION_STATUS: NEEDS_LEO
+
+## 2026-12-17: LEO's decisions and layer fixes
+
+- LEO approved the test images ("the testing images look good"). Full production has not been started.
+- Decisions: 32-color palette kept, feet anchored at the pivot, 12 colors per part, headgear drawn over hair, weapon on the back except when attacking.
+- Test art in assets/generated/headgear_test/: warrior_helmet and ranger_hood split into hat items, high_ponytail under_hat key re-routed to the nape, greatsword back-carry pose, female Ranger with normal hair. Checked by the producer on the check_* sheets; not yet audited by the art director.
