@@ -24,7 +24,7 @@ Every step runs through `run_blender_script(script_content, blend_file=None)`. E
 
 | Limit | Value | What the agent must do |
 | --- | --- | --- |
-| Wall time | 30 s per call | Render at most one action in one direction per call (8 frames or fewer). Split anything slower. |
+| Wall time | 30 s per call | Batch frames and directions up to about 20 s per call (roughly 60 to 100 renders). Split anything slower. |
 | CPU | 1 thread, no GPU | Use the Cycles engine on CPU at low samples. Do not rely on EEVEE or Workbench, which need a GPU or OpenGL. |
 | Memory | 4 GiB | Keep each character under about 5,000 triangles. Use no image textures, only flat material colors. |
 | Network | None | Use no downloaded assets or add-ons. Build everything in code. |
@@ -147,7 +147,11 @@ Top and bottom are open slots. A new item is one `.blend` file named `part_<slot
 - Render each part on its own, the weapon included, with the base body set as a holdout (`object.is_holdout = True`) so the body still hides the parts behind it. Never render two parts into one image.
 - The game stacks layers in a fixed draw order per direction. Front-facing (S, SW, W): body, feet, bottom, top, belt, gloves, necklace, face, hair, earrings, hat, weapon. Back-facing (NW, N): weapon first, then the same order. That is for a weapon in the hand. A weapon carried on the back reverses it: drawn first in S, SW and W, and last in NW and N.
 - The class outfit hides the top, bottom, gloves and feet layers when equipped. Hats sit over every hairstyle. Each hairstyle has an `under_hat` shape key, rendered as a second variant, that flattens the crown. Class helmets, hoods and visors are `hat` items, never part of the outfit mesh, so they draw over the hair. Hats that cover the crown use the `under_hat` hair; open ones (female Ranger visor, headset band) use the normal hair. Every hat also exports a hair mask (`mask_<sex>_<item>_<pose>_<dir>.png`), the area where hair must not show. The engine erases hair pixels inside it before drawing the hat, so tall styles never poke through.
-- Head parts (face, hair, hat and earrings) are rendered only in 5 directions and 3 head poses (upright, hurt tilt, lying). The body animation exports a head anchor point for every frame, and the game places the head layers on it. This cuts head-part renders by about 90%.
+- Head parts (face, hair, hat and earrings) are rendered only in 5 directions and 3 head poses (upright, hurt tilt, lying). The body animation exports a head anchor point for every frame, and the game places the head layers on it. This cuts head-part renders by about 90%. The `head_anchor` bone is shared and projects to (64, 46.55) in S at rest. The sex keys already move the drawn head parts (male 4 px up, to 42.55; female 1 px down, to 47.55). Place head layers by how far the anchor has moved from its rest position, with no extra per-sex shift.
+- Each face has two side-view shape keys. Set `profile_sw` to 1 for SW and `profile` to 1 for W, and both to 0 in every other direction, so features stay 2 px or larger.
+- The hand-held weapon's draw order is set per frame: first when the blade is behind the body, last when in front. Each animation set exports one JSON entry per frame with the weapon state, draw order, head pose, head anchor and head offset (example: `docs/art/test-output/anim_warrior_m.json`). The JSON overrides the default order above.
+- The idle glow pulse and the hurt flash are baked. Head parts with glow strips add `_pulse0` and `_pulse1` variants, and every head part adds a `_flash` variant. Swing trails carry no outline.
+- In the dead pose the body may be turned and shifted per direction so that it reads as lying and stays inside the cell. The sprite already includes that shift.
 
 **Engine rules**
 
@@ -162,7 +166,7 @@ Top and bottom are open slots. A new item is one `.blend` file named `part_<slot
 | Head parts (5 faces, 40 hair variants, 3 hats, 3 earrings) x 2 sexes | 102 | 15 | 1,530 |
 | Total | | | 7,780 |
 
-At about 8 frames per 30-second call, that is roughly 1,000 Blender calls, or 7 to 9 hours of rendering. The orchestrator must spread this across runs and budget for it.
+Measured on the male Warrior (2026-12-17): 0.08 s per render plus 0.015 s per pixel pass, and 94 s of wall time for a full rebuild with 420 renders. At that rate the whole set is about 30 minutes of rendering. Batch several directions per call, up to about 20 s. Modeling, posing and review take far longer than rendering.
 
 ## Pipeline
 

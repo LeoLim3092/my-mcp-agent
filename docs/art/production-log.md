@@ -38,3 +38,20 @@ Output: assets/generated/faces_bodies/. Budget 400,000 tokens. No animation star
 
 For the renderer: set face key profile_sw = 1 in SW and profile = 1 in W. Head anchors in S: male (64, 42.55), female (64, 47.55).
 Open: pointed male chin/neck seen from W; male Warrior, male Mage and male mohawk are at the 104 px height limit; review Minors 5 to 9.
+
+## 2026-12-17: male Warrior animations (LEO: "Approve, fix chin, then animate")
+
+Output: assets/generated/anim_warrior_m/ (125 stacked frames). Budget 700,000 tokens, 3 rounds. Run in session, not through art_supervisor.py.
+
+| Round | Agent | Result |
+| --- | --- | --- |
+| 1 | 2d-artist | Rounded male jaw, 6 actions in 5 directions |
+| 1 | art-director | APPROVED WITH FIXES: 7 Majors, 4 Minors |
+| 2 | 2d-artist | Pulse, flash, per-frame draw order, trail, follow-through, walk, dead |
+| 3 | 2d-artist | dead_s laid diagonally |
+| 3 | art-director | APPROVED WITH FIXES: 1 Major left (skill_w_01 to 03, sword over helmet) |
+| 3 | producer | That Major fixed by drawing the sword first in those 3 frames; not re-audited |
+
+Tokens: 2d-artist 237,056, art-director 147,501, producer about 70,000 (estimate). Total about 455,000.
+Timing: render 0.08 s mean, 0.16 s max; pixel pass 0.015 s mean; full rebuild 94 s.
+Open: attack_n_04 sword small; trail ends in a straight cut in attack_n_02 and attack_nw_02; idle_00 glow turns fully red; some frames 1 px from the cell edge; outfit_joints mesh lives only in anim_warrior_m.blend; hat hair masks not made; walk moves about 35 px per loop, so the game speed must match.
