@@ -53,14 +53,14 @@ Characters are chibi, about 3.5 heads tall, and read clearly at 96 px tall. The 
 
 - Orthographic camera, pitched 40 degrees down from horizontal, centered on the character's hips.
 - One fixed ortho scale for all six characters, so every class is drawn at the same pixel scale.
-- 8 facing directions made by rotating the character in 45 degree steps, never the camera. Render 5 directions: S, SW, W, NW and N. Make SE, E and NE in-engine by mirroring SW, W and NW. Mirroring moves a held weapon to the other hand. That is accepted, and it only shows during attack and skill, because the weapon rides on the back otherwise.
+- 8 facing directions made by rotating the character in 45 degree steps, never the camera. Render 5 directions: S, SW, W, NW and N. Make SE, E and NE in-engine by mirroring SW, W and NW. Weapons are carried on the back in idle, walk, hurt and dead, and held in the hand in attack and skill (also when attacking on the move). A hand-held weapon may switch hands when mirrored.
 - One sun light from the upper left of the screen, at the same angle in every render, plus a soft fill. No cast shadow on the ground. The game draws a separate blob shadow.
 
 **Pixel rules**
 
-- Sprite cell is 128 x 128 px. The character is 96 px tall (plus or minus 8 px). The standing point (the world origin under the feet) is always at pixel (64, 116). Toes may extend a few pixels below it. World height, slopes and floors come from the game engine, which places this point on the ground.
+- Sprite cell is 128 x 128 px. The character is 96 px tall (plus or minus 8 px). The ground point under the feet (the world origin) sits on the pivot at pixel (64, 116). Toes may reach a few px lower because the camera looks down.
 - Render settings: Cycles on CPU, 16 samples, denoising off, pixel filter width 0.01 px, transparent film.
-- After rendering, snap every pixel to the 32-color master palette. Each part uses 12 colors or fewer. There is no cap for a whole stacked character. Alpha is either 0 or 255, never partial.
+- After rendering, snap every pixel to the 32-color master palette, with at most 12 colors per part. Alpha is either 0 or 255, never partial.
 - Add a 1 px outline around the silhouette, using a darker shade of the neighboring color, not pure black.
 - Shading uses 3 tones per material: light, base and shadow. Use no gradients or dithering on characters.
 - Glow accents (visors, energy blades, conduits) use the class accent color at full brightness. They are the only fully saturated pixels on the sprite.
@@ -113,10 +113,9 @@ Every character is drawn from separate part layers that the game stacks at runti
 
 | Slot | Region | Minimum | Items |
 | --- | --- | --- | --- |
-| Body | Body | 1 per sex | Base body in a neutral bodysuit, skin set 1 or 2 |
-| Class outfit | Body | 3 (one per class) | Warrior exo-armor, Mage tech-coat, Ranger recon suit. Replaces top, bottom, gloves and feet. Helmets, hoods and visors are not part of it. |
-| Class headgear | Head | 3 (one per class) | Warrior helmet, Mage circlet visor, Ranger hood with visor. Its own layer, so it can be taken off. |
-| Weapon | Body | 3 (one per class), 2 versions each | Plasma greatsword, holo-staff, rail rifle. A `back` version for idle, walk, hurt and dead, and a `hand` version for attack and skill. |
+| Body | Body | 1 per sex | Base body in a neutral bodysuit, skin set 1 |
+| Class outfit | Body | 3 (one per class) | Warrior exo-armor, Mage tech-coat, Ranger recon suit. Replaces top, bottom, gloves and feet. |
+| Weapon | Body | 3 (one per class) | Plasma greatsword, holo-staff, rail rifle |
 | Top | Body | 3 | Crew tee, zip jacket, armored vest |
 | Bottom | Body | 3 | Cargo pants, shorts with leggings, utility skirt |
 | Gloves | Body | 3 | Fingerless, tactical, tech gauntlet |
@@ -125,7 +124,7 @@ Every character is drawn from separate part layers that the game stacks at runti
 | Necklace | Body | 3 | Dog tags, data-chip pendant, glowing collar |
 | Face | Head | 5 male, 5 female | See faces below |
 | Hair | Head | 20 (shared list, fitted to each sex) | See hairstyles below |
-| Hat | Head | 3 | Cap with visor, headset band, beanie |
+| Hat | Head | 3, plus class headgear | Cap with visor, headset band, beanie. Class headgear: `warrior_helmet`, `ranger_hood` (hood and scarf on male, visor on female) |
 | Earrings | Head | 3 | Studs, hoops, cyber ear-cuff |
 
 That is 3 class outfits for each of 2 sexes, 20 hairstyles, 5 + 5 faces, 6 baseline clothing items and 18 accessories per sex.
@@ -141,14 +140,19 @@ Buzz cut, crew cut, undercut, mohawk, spiky, slick back, side part, messy medium
 
 **Clothing box (extensible)**
 
-Top and bottom are open slots. A new item is one `.blend` file named `part_<slot>_<item>.blend`, bound to the shared armature, and rendered with the same script as the existing items. Adding an item needs no change to the body, camera or other parts.
+Top and bottom are open slots. A new item is one `.blend` file named `part_<slot>_<item>.blend`, parented to the shared armature, and rendered with the same script as the existing items. Adding an item needs no change to the body, camera or other parts.
 
 **How layers are rendered**
 
 - Render each part on its own, the weapon included, with the base body set as a holdout (`object.is_holdout = True`) so the body still hides the parts behind it. Never render two parts into one image.
-- The game stacks layers in a fixed draw order per direction. Front-facing (S, SW, W): body, feet, bottom, top, belt, gloves, necklace, face, hair, earrings, headgear (class headgear or hat), weapon. Back-facing (NW, N): weapon first, then the same order.
-- The class outfit hides the top, bottom, gloves and feet layers when equipped. Hair shows under all headgear. Each headgear item (class headgear and hats) also exports a hair mask (`mask_<sex>_<item>_<pose>_<dir>.png`): the area where hair must not show. The engine erases hair pixels inside the mask, then draws the headgear on top. Each hairstyle also has an `under_hat` shape key, rendered as a second variant, that flattens the crown so tall styles are not cut off abruptly.
+- The game stacks layers in a fixed draw order per direction. Front-facing (S, SW, W): body, feet, bottom, top, belt, gloves, necklace, face, hair, earrings, hat, weapon. Back-facing (NW, N): weapon first, then the same order. That is for a weapon in the hand. A weapon carried on the back reverses it: drawn first in S, SW and W, and last in NW and N.
+- The class outfit hides the top, bottom, gloves and feet layers when equipped. Hats sit over every hairstyle. Each hairstyle has an `under_hat` shape key, rendered as a second variant, that flattens the crown. Class helmets, hoods and visors are `hat` items, never part of the outfit mesh, so they draw over the hair. Hats that cover the crown use the `under_hat` hair; open ones (female Ranger visor, headset band) use the normal hair. Every hat also exports a hair mask (`mask_<sex>_<item>_<pose>_<dir>.png`), the area where hair must not show. The engine erases hair pixels inside it before drawing the hat, so tall styles never poke through.
 - Head parts (face, hair, hat and earrings) are rendered only in 5 directions and 3 head poses (upright, hurt tilt, lying). The body animation exports a head anchor point for every frame, and the game places the head layers on it. This cuts head-part renders by about 90%.
+
+**Engine rules**
+
+- Stack the layers at runtime in the draw order above. Class headgear goes in the hat slot, so wearing another hat replaces it and the armor stays on.
+- Place each sprite by its pivot (64, 116) on the character's ground point. Hills, floors and jumps move the sprite on screen; the sprite itself holds no height.
 
 **Render volume (estimate)**
 
@@ -205,27 +209,27 @@ A character set is done when every item below holds. The agent checks the measur
 - [ ] The catalog test shows every slot at its minimum count for both sexes: 3 class outfits, 3 weapons, 20 hairstyles, 5 faces, and 3 each of top, bottom, gloves, feet, belt, necklace, hat and earrings.
 - [ ] Every part has all its frames and its sheet, named as under Outputs.
 - [ ] Any combination of parts stacks with no gaps or misaligned pixels. Check at least 10 random combinations per sex.
-- [ ] Every hairstyle looks right under every hat and class headgear, using its `under_hat` variant and the headgear's hair mask.
+- [ ] Every hairstyle looks right under every hat, using its `under_hat` variant where the hat covers the crown and the hat's hair mask.
 - [ ] Head layers sit on the head anchor in every body frame, within 1 px.
 - [ ] Every pixel's alpha is either 0 or 255.
-- [ ] Every opaque pixel's color is in the 32-color master palette, and every part uses 12 colors or fewer.
+- [ ] Every opaque pixel's color is in the master palette, and each part uses 12 colors or fewer.
 - [ ] The character's height is 88 to 104 px in the S direction idle frame.
-- [ ] The standing point projects to pixel (64, 116), plus or minus 1 px, in every frame.
+- [ ] The ground point projects to pixel (64, 116), plus or minus 1 px, in every idle and walk frame.
 - [ ] No frame touches the edge of its 128 px cell.
 - [ ] The 1 px outline is unbroken around the stacked silhouette.
 - [ ] Each class outfit is recognizable from the black silhouette alone at 1x zoom.
-- [ ] Mirrored SE, E and NE frames look correct. A weapon switching hands in attack and skill frames is accepted.
+- [ ] Mirrored SE, E and NE frames look correct. A hand-held weapon may switch hands.
 - [ ] Male and female versions are clearly the same class side by side.
 - [ ] LEO approved the style test and the catalog test before full production.
 
 **Decisions (LEO, 2026-12-17)**
 
 - Palette stays the original 32 colors, with one skin set.
-- The standing point anchors the sprite. Height and floors are the engine's job.
+- The standing point anchors the sprite. World height, slopes and floors are the engine's job.
 - Color cap is 12 per part, with no per-character cap.
-- Hair shows under headgear, clipped by each headgear's hair mask.
+- Hair shows under headgear: class headgear is a hat item drawn over the hair, clipped by its hair mask.
 - Weapons ride on the back except in attack and skill. Hand switching under mirroring is accepted there.
-- Style test and catalog test approved. Before full production: make faces easier to tell apart and the male and female bodies more different.
+- Style test and catalog test images approved. Before full production: make faces easier to tell apart and the male and female bodies more different.
 
 **Open questions for LEO**
 
