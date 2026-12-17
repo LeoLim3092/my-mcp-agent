@@ -24,3 +24,17 @@ ORCHESTRATION_STATUS: NEEDS_LEO
 - LEO approved the test images ("the testing images look good"). Full production has not been started.
 - Decisions: 32-color palette kept, feet anchored at the pivot, 12 colors per part, headgear drawn over hair, weapon on the back except when attacking.
 - Test art in assets/generated/headgear_test/: warrior_helmet and ranger_hood split into hat items, high_ponytail under_hat key re-routed to the nape, greatsword back-carry pose, female Ranger with normal hair. Checked by the producer on the check_* sheets; not yet audited by the art director.
+
+## 2026-12-17: faces and bodies (LEO: "Fix faces and bodies first")
+
+Output: assets/generated/faces_bodies/. Budget 400,000 tokens. No animation started.
+
+| Round | Agent | Result | Tokens |
+| --- | --- | --- | --- |
+| 1 | 2d-artist | 10 new faces, new base body with working male/female keys, 52 parts refitted | 227,139 |
+| 1 | art-director | APPROVED WITH FIXES: 0 Blockers, 3 Majors, 6 Minors (reviews/2026-12-17-faces_bodies.md) | 99,046 |
+| 2 | 2d-artist | Majors 1-3 and Minor 4 fixed | 24,271 |
+| 2 | producer | Checked by the producer, not re-audited: 367 sprites pass alpha, palette, 12-color and edge rules; keys male 0.0783, female 0.043; sheets viewed | ~50,000 (est.) |
+
+For the renderer: set face key profile_sw = 1 in SW and profile = 1 in W. Head anchors in S: male (64, 42.55), female (64, 47.55).
+Open: pointed male chin/neck seen from W; male Warrior, male Mage and male mohawk are at the 104 px height limit; review Minors 5 to 9.
