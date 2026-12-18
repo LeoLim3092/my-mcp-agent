@@ -46,48 +46,108 @@ func test_direction_mapping() -> void:
 	check(CharacterSprite.vector_to_dir8(Vector2.ZERO) == -1, "zero vector")
 
 
+func _layer(s: CharacterSprite, key: String) -> Sprite2D:
+	return s._layers[key]["sprite"] if s._layers.has(key) else null
+
+
 func test_sheet_regions_and_mirroring() -> void:
 	var s := CharacterSprite.new()
 	add_child(s)
-	s.set_appearance(Catalog.default_character())
-	var body: Sprite2D = s.get_child(0)
-	check(body.texture != null and body.texture.get_size() == Vector2(1024, 3840), "body sheet loaded")
+	s.set_appearance(Catalog.default_character("warrior", "m"))
+	var body := _layer(s, "body")
+	check(body != null and body.texture.get_size() == Vector2(1024, 3840), "body sheet loaded")
+	for key in ["outfit", "face", "hair", "hat", "weapon"]:
+		check(_layer(s, key) != null, "default warrior has %s layer" % key)
+	check(_layer(s, "top") == null, "outfit hides top")
 	s.play("walk")
 	s.set_facing(6)  # E = mirrored W
-	check(body.region_rect == Rect2(0, (1 * 5 + 2) * 128, 128, 128), "walk/E row")
-	check(body.flip_h, "E is mirrored")
+	check(body.region_rect == Rect2(0, (5 + 2) * 128, 128, 128), "walk/E row")
+	check(body.flip_h and _layer(s, "hair").flip_h, "E is mirrored on every layer")
 	s.set_facing(4)
 	check(not body.flip_h and body.region_rect.position.y == (5 + 4) * 128, "walk/N row")
 	check(body.offset == -CharacterSprite.PIVOT, "pivot offset")
+	var hair := _layer(s, "hair")
+	check(hair.region_rect.position == Vector2(4 * 128, 0), "head part uses dir column, pose row")
+	check(_layers_path(s, "hair").ends_with("_uh.png"), "helmet covers crown -> under-hat hair")
+	# Weapon on the back: behind in S, in front in N.
+	s.play("idle")
+	s.set_facing(0)
+	check(s.get_child(0) == _layer(s, "weapon"), "S idle: weapon drawn first")
+	s.set_facing(4)
+	check(s.get_child(s.get_child_count() - 1) == _layer(s, "weapon"), "N idle: weapon drawn last")
 	s.play("attack")
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.8).timeout
 	check(not s.is_busy() and s.frame == 5, "attack finishes on last frame")
+	s.queue_free()
+
+
+func _layers_path(s: CharacterSprite, key: String) -> String:
+	return s._layers[key]["path"] if s._layers.has(key) else ""
+
+
+func test_every_class_and_part_loads() -> void:
+	for cls in ["warrior", "mage", "ranger"]:
+		for sex in ["m", "f"]:
+			var art := Catalog.character_art(cls, sex)
+			check(not art.is_empty(), "%s/%s in manifest" % [cls, sex])
+			for slot in art.get("parts", {}):
+				for item in art["parts"][slot]:
+					var info: Dictionary = art["parts"][slot][item]
+					for k in ["sheet", "under_hat_sheet", "over_sheet", "hair_mask"]:
+						if info.has(k) and Catalog.sheet(info[k]) == null:
+							check(false, "missing %s %s" % [k, info[k]])
+	var mage := CharacterSprite.new()
+	add_child(mage)
+	mage.set_appearance(Catalog.default_character("mage", "f"))
+	check(_layer(mage, "orb") != null and _layer(mage, "weapon") != null, "mage has orb and staff")
+	mage.queue_free()
+
+
+func test_clothing_layers_and_hair_mask() -> void:
+	var s := CharacterSprite.new()
+	add_child(s)
+	s.set_appearance(Catalog.sanitize({"sex": "f", "class": "ranger", "parts": {
+		"face": "freckled", "hair": "twin_tails", "hat": "headset_band", "top": "crew_tee",
+		"bottom": "cargo_pants", "gloves": "tactical", "feet": "sneakers", "belt": "utility_belt"}}))
+	for key in ["top", "top_over", "bottom", "gloves", "feet", "belt"]:
+		check(_layer(s, key) != null, "clothing layer %s" % key)
+	check(not _layers_path(s, "hair").ends_with("_uh.png"), "open headset keeps full hair")
+	check(_layer(s, "hair").material != null and s._mask_tex != null, "hat applies hair mask")
+	var order := s.layer_order({"weapon_draw": "last"})
+	check(order.find("top_over") == order.find("belt") + 1, "sleeves drawn right after belt")
+	check(order.find("hat") > order.find("hair"), "hat over hair")
 	s.queue_free()
 
 
 func test_catalog_sanitize() -> void:
 	var dirty := {"name": "  A very long name that goes on  ", "sex": "x", "class": "hacker",
-		"accent": "cyan", "trim": "nope", "parts": {"hair": "nonexistent"}, "level": 99999}
+		"parts": {"hair": "nonexistent", "face": "res://evil.png", "hat": "beanie"}, "level": 99999}
 	var c := Catalog.sanitize(dirty)
 	check(c["name"].length() <= 16, "name clipped")
 	check(c["sex"] == "m" and c["class"] == "warrior", "unknown ids fall back")
-	check(c["accent"] == "cyan", "valid accent kept")
-	check(c["trim"] == "red", "invalid trim reset")
-	check(c["parts"].is_empty(), "unknown part dropped")
+	check(not c["parts"].has("hair"), "unknown hair dropped")
+	check(c["parts"]["face"] == "determined", "required face falls back to default")
+	check(c["parts"]["hat"] == "beanie", "valid hat kept")
 	check(c["level"] == 999, "level clamped")
-	check(Catalog.sanitize("garbage")["class"] == "warrior", "non-dict input")
-	check(Catalog.body_texture("mage", "f") != null, "mage borrows warrior body until art lands")
+	check(Catalog.sanitize("garbage")["parts"].has("outfit"), "non-dict input gets default look")
+	check(Catalog.sanitize({"class": "mage", "sex": "f"})["parts"] == Catalog.default_loadout("mage", "f"), "missing parts -> defaults")
 
 
 func test_save_roundtrip() -> void:
 	SaveSystem.delete_save()
 	check(not SaveSystem.has_save(), "no save at start")
 	check(SaveSystem.load_game().is_empty(), "load without save is empty")
-	var c := Catalog.sanitize({"name": "Nyra", "sex": "f", "class": "ranger", "accent": "lime", "trim": "steel"})
+	var c := Catalog.sanitize({"name": "Nyra", "sex": "f", "class": "ranger", "parts": {"face": "cool", "hair": "bob", "top": "zip_jacket"}})
 	check(SaveSystem.save_game(c, {"x": 12.5, "y": -40.0, "facing": 3}), "save ok")
 	var loaded := SaveSystem.load_game()
 	check(loaded["character"] == c, "character round-trips")
 	check(is_equal_approx(float(loaded["world"]["x"]), 12.5) and int(loaded["world"]["facing"]) == 3, "world round-trips")
+	# Version 1 saves (before part sheets) load with the class's default look.
+	DirAccess.make_dir_recursive_absolute(SaveSystem.save_dir)
+	var f := FileAccess.open(SaveSystem.save_dir + "/continue.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify({"version": 1, "character": {"name": "Old", "sex": "m", "class": "mage", "accent": "cyan", "parts": {}}, "world": {}}))
+	f.close()
+	check(SaveSystem.load_game()["character"]["parts"] == Catalog.default_loadout("mage", "m"), "v1 save migrates")
 	SaveSystem.delete_save()
 
 
@@ -108,7 +168,7 @@ func test_name_rules() -> void:
 # --- Integration: offline session, movement, collision, save ----------------------
 
 func test_offline_world_movement_and_save() -> void:
-	var c := Catalog.sanitize({"name": "Tester", "sex": "f", "class": "warrior", "accent": "cyan"})
+	var c := Catalog.sanitize({"name": "Tester", "sex": "f", "class": "warrior"})
 	Net.start_offline(c)
 	check(multiplayer.is_server() and multiplayer.get_unique_id() == 1, "offline peer is host")
 	check(Net.players.size() == 1, "one registered player")

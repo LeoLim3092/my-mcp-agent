@@ -14,40 +14,47 @@ Offline single player now; co-op for up to 6 players is designed in and comes la
 - **Start menu:** Start Game (Offline, Co-op shown as coming later), Continue
   (resumes the last save), Settings, Exit. Animated backdrop with your last character.
 - **Character creator:** name (2 to 16 characters), male/female, Warrior/Mage/Ranger
-  with base stats, accent glow and armor trim colours, and paper-doll part slots
-  (hair, face, headgear, earrings, necklace, belt) that fill in from
-  `data/characters.json` as the art pipeline exports part sheets. Live preview turns
-  through all 8 directions and plays every animation.
+  with base stats, and every paper-doll slot from the art manifest: class outfit,
+  headgear (5), hair (20), face (5 per sex), earrings, top, bottom, gloves, shoes,
+  belt and necklace. The class outfit hides top/bottom/gloves/shoes. Live preview
+  turns through all 8 directions and plays every animation.
 - **Playable character:** 8-direction movement (WASD, arrows, left stick, or
   click-to-move), walk/idle animation, attack (Space/J) and skill (K), blob shadow,
   name tag, camera follow with zoom (wheel or +/-), walls and obstacles.
 - **Pause menu (Esc):** Resume, Save Game, Settings, Main Menu, Exit Game.
   The game also saves when you create a character, go to the main menu or exit.
 
-Mage and Ranger art is still in production, so they borrow the Warrior body for now.
 
 ## Layout
 
 | Path | What |
 | --- | --- |
 | `scripts/autoload/` | `Settings`, `Catalog`, `SaveSystem`, `Net`, `Game` singletons |
-| `scripts/character/character_sprite.gd` | Layered sprite renderer (sheet layout, 8-way mirroring, head-part anchors) |
+| `scripts/character/character_sprite.gd` | Paper-doll renderer: draw order, per-frame weapon/orb order, head anchors, hair masks, 8-way mirroring |
 | `scripts/character/player.gd` | Player controller, input, replication setup |
 | `scripts/world/world.gd` | Play area, player spawner, placeholder floor and props |
 | `scripts/ui/` | Menus, creator, settings, HUD/pause, theme |
-| `shaders/palette_swap.gdshader` | Exact-colour palette swap for accent/trim options |
-| `data/characters.json` | Classes, stats, colours, part catalog |
-| `assets/characters/` | Sprite sheets and per-frame JSON from the art pipeline |
+| `shaders/hair_mask.gdshader` | Erases hair under a hat using the hat's hair mask |
+| `data/characters.json` | Class names, stats, creator slot labels |
+| `data/character_manifest.json` | Copy of the art pipeline's `docs/art/export/manifest.json` |
+| `assets/sprites/characters/` | Every part sheet from the art pipeline (494 sheets) |
 | `tests/` | Headless test suite and screenshot tour |
 
 ## Art contract
 
-Uses the sheet layout from `docs/art/sci-fi-character-sprites.md`: 128 px cells,
-body sheets 8 columns x 30 rows (idle, walk, attack, skill, hurt, dead x S, SW, W,
-NW, N), pivot (64, 116) on the ground point, SE/E/NE mirrored in engine. Head part
-sheets (5 x 3) are placed with the per-frame `head_offset` from the frame JSON.
-To add a part, export its sheet and add an item to the slot in `data/characters.json`:
-`{"id": "pixie", "name": "Pixie", "sheets": {"m": "res://...", "f": "res://..."}}`.
+Everything visual comes from the art pipeline's manifest (PR 1:
+`docs/art/export/manifest.json` and `assets/sprites/characters/`). To update art,
+copy both into `game/data/character_manifest.json` and `game/assets/sprites/characters/`;
+no code change is needed. The renderer follows the manifest's rules: 128 px cells,
+pivot (64, 116), body sheets by frame x (action row + direction), head sheets by
+direction x head pose shifted by `head_offset` (with hurt-flash and idle pulse rows),
+`draw_order` plus per-frame `weapon_draw`/`orb_draw`, sleeve `over_sheet` after the
+belt, under-hat hair when the hat `covers_crown`, the hat's hair mask, and SE/E/NE
+mirrored around x = 64.
+
+A character is plain data, identical in saves and over the network:
+`{name, sex, class, level, parts: {slot: item_id}}`. `Catalog.sanitize` checks every
+id against the manifest, so a peer can't inject unknown parts or file paths.
 
 ## Multiplayer design (co-op up to 6)
 

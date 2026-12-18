@@ -91,7 +91,7 @@ func _build_preview() -> Control:
 	for a in ["idle", "walk", "attack", "skill", "hurt", "dead"]:
 		anims.add_child(UITheme.button(a.capitalize(), func(): _preview.play(a, true)))
 	v.add_child(anims)
-	_art_note = UITheme.label("", "Muted")
+	_art_note = UITheme.label("Class outfit covers top, bottom, gloves and shoes. Remove it to mix clothing.", "Muted")
 	_art_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_art_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_art_note)
@@ -168,35 +168,26 @@ func _build_form() -> Control:
 	_stats.add_theme_constant_override("h_separation", 18)
 	v.add_child(_stats)
 
-	v.add_child(UITheme.label("Accent glow", "Heading"))
-	v.add_child(_swatch_row("accent", Catalog.accents(), func(e): return Color(e["color"])))
-	v.add_child(UITheme.label("Armor trim", "Heading"))
-	v.add_child(_swatch_row("trim", Catalog.trims(), func(e): return Color(e["ramp"][1])))
-
-	v.add_child(UITheme.label("Parts", "Heading"))
+	v.add_child(UITheme.label("Look", "Heading"))
 	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 12)
-	for slot in Catalog.part_slots():
-		grid.add_child(UITheme.label(slot["name"]))
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	for slot in Catalog.creator_slots():
+		var sid: String = slot["id"]
+		var l := UITheme.label(slot["name"])
+		l.custom_minimum_size.x = 110
+		l.tooltip_text = slot.get("note", "")
+		l.mouse_filter = Control.MOUSE_FILTER_PASS
+		grid.add_child(l)
+		grid.add_child(UITheme.button("◀", func(): _step_part(sid, -1)))
 		var pick := OptionButton.new()
+		pick.name = "Pick_" + sid
 		pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var items: Array = slot.get("items", [])
-		if items.is_empty():
-			pick.add_item("Coming with the next art drop")
-			pick.disabled = true
-		else:
-			pick.add_item("None")
-			for item in items:
-				pick.add_item(item.get("name", item["id"]))
-			pick.item_selected.connect(func(i: int):
-				if i == 0:
-					character["parts"].erase(slot["id"])
-				else:
-					character["parts"][slot["id"]] = items[i - 1]["id"]
-				_apply())
-		_part_pickers[slot["id"]] = pick
+		pick.item_selected.connect(func(i: int): _on_part_picked(sid, i))
+		_part_pickers[sid] = pick
 		grid.add_child(pick)
+		grid.add_child(UITheme.button("▶", func(): _step_part(sid, 1)))
 	v.add_child(grid)
 	return panel
 
@@ -213,37 +204,12 @@ func _choice_row(field: String, entries: Array) -> HBoxContainer:
 		b.button_group = group
 		b.custom_minimum_size.x = 110
 		b.pressed.connect(func():
+			if field == "class" and character["parts"].has("outfit"):
+				character["parts"]["outfit"] = e["id"]  # class outfits share the class id
 			character[field] = e["id"]
 			_apply())
 		_groups[field][e["id"]] = b
 		h.add_child(b)
-	return h
-
-
-func _swatch_row(field: String, entries: Array, color_of: Callable) -> HBoxContainer:
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 8)
-	var group := ButtonGroup.new()
-	_groups[field] = {}
-	for e in entries:
-		var b := Button.new()
-		b.toggle_mode = true
-		b.button_group = group
-		b.tooltip_text = e["name"]
-		b.custom_minimum_size = Vector2(44, 32)
-		var col: Color = color_of.call(e)
-		b.add_theme_stylebox_override("normal", UITheme.box(col, UITheme.LINE, 2, 3, 4))
-		b.add_theme_stylebox_override("hover", UITheme.box(col, Color.WHITE, 2, 3, 4))
-		b.add_theme_stylebox_override("pressed", UITheme.box(col, Color.WHITE, 4, 3, 4))
-		b.add_theme_stylebox_override("focus", UITheme.box(Color(0, 0, 0, 0), Color.WHITE, 1, 3, 4))
-		b.pressed.connect(func():
-			character[field] = e["id"]
-			_apply())
-		_groups[field][e["id"]] = b
-		h.add_child(b)
-	var name_label := UITheme.label("", "Muted")
-	name_label.name = "Selected"
-	h.add_child(name_label)
 	return h
 
 
@@ -269,12 +235,49 @@ func _apply() -> void:
 		if key == cls.get("main_stat"):
 			cell.add_theme_color_override("font_color", UITheme.ACCENT)
 		_stats.add_child(cell)
-	if Catalog.has_own_art(character["class"], character["sex"]):
-		_art_note.text = ""
-	else:
-		_art_note.text = "%s art is still in production. The preview and game use the Warrior body until it lands; your choice is saved." % cls.get("name", "")
+	_refresh_pickers()
 	_preview.set_appearance(character)
 	_validate()
+
+
+## Item ids offered in a slot ("" = none) for the current class and sex.
+func _choices(slot_id: String) -> Array:
+	var slot := Catalog.find(Catalog.creator_slots(), slot_id)
+	var items := Catalog.slot_items(character["class"], character["sex"], slot_id)
+	return ([""] if slot.get("optional", true) else []) + items
+
+
+func _refresh_pickers() -> void:
+	var outfit_on: bool = character["parts"].has("outfit")
+	for slot in Catalog.creator_slots():
+		var sid: String = slot["id"]
+		var pick: OptionButton = _part_pickers[sid]
+		var choices := _choices(sid)
+		pick.clear()
+		for id in choices:
+			pick.add_item("None" if id == "" else Catalog.item_name(id))
+		pick.select(maxi(choices.find(character["parts"].get(sid, "")), 0))
+		var hidden: bool = slot.get("hidden_by", "") == "outfit" and outfit_on
+		pick.disabled = hidden or choices.size() < 2
+		pick.tooltip_text = "Hidden by the class outfit. Remove the outfit to choose." if hidden else ""
+
+
+func _on_part_picked(slot_id: String, index: int) -> void:
+	var choices := _choices(slot_id)
+	if index < 0 or index >= choices.size():
+		return
+	if choices[index] == "":
+		character["parts"].erase(slot_id)
+	else:
+		character["parts"][slot_id] = choices[index]
+	_apply()
+
+
+func _step_part(slot_id: String, step: int) -> void:
+	var pick: OptionButton = _part_pickers[slot_id]
+	if pick.disabled:
+		return
+	_on_part_picked(slot_id, posmod(pick.selected + step, pick.item_count))
 
 
 func _validate() -> bool:
@@ -297,8 +300,16 @@ func _validate() -> bool:
 func _randomize() -> void:
 	character["sex"] = Catalog.sexes().pick_random()["id"]
 	character["class"] = Catalog.classes().pick_random()["id"]
-	character["accent"] = Catalog.accents().pick_random()["id"]
-	character["trim"] = Catalog.trims().pick_random()["id"]
+	var parts := {}
+	for slot in Catalog.creator_slots():
+		var items := Catalog.slot_items(character["class"], character["sex"], slot["id"])
+		if items.is_empty():
+			continue
+		# Optional slots stay empty sometimes; the class outfit half the time.
+		var chance := 0.5 if slot["id"] == "outfit" else (0.75 if slot.get("optional", true) else 1.0)
+		if randf() < chance:
+			parts[slot["id"]] = items.pick_random()
+	character["parts"] = parts
 	if _name_edit.text.strip_edges().is_empty():
 		_name_edit.text = RANDOM_NAMES.pick_random()
 		character["name"] = _name_edit.text

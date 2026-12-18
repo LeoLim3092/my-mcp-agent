@@ -21,6 +21,33 @@ func shot(name: String) -> void:
 	print("shot ", name)
 
 
+## One sheet with every class and sex in their default look, all 8 directions.
+func shot_classes() -> void:
+	var holder := Node2D.new()
+	var bg := ColorRect.new()
+	bg.color = Color("#151a26")
+	bg.size = Vector2(1280, 720)
+	holder.add_child(bg)
+	var y := 0
+	for cls in ["warrior", "mage", "ranger"]:
+		for sex in ["m", "f"]:
+			var c := Catalog.default_character(cls, sex)
+			for d in 8:
+				var s := CharacterSprite.new()
+				s.set_appearance(c)
+				s.set_facing(d)
+				s.position = Vector2(80 + d * 150, 112 + y * 116)
+				holder.add_child(s)
+			y += 1
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	layer.add_child(holder)
+	get_tree().root.add_child(layer)
+	await wait(0.3)
+	await shot("05b_all_classes")
+	layer.queue_free()
+
+
 func wait(sec: float) -> void:
 	await get_tree().create_timer(sec, true, false, true).timeout
 
@@ -45,18 +72,21 @@ func _run() -> void:
 	cr._name_edit.text = "Nyra"
 	cr.character["name"] = "Nyra"
 	cr.character["sex"] = "f"
-	cr.character["accent"] = "cyan"
-	cr.character["trim"] = "steel"
+	cr.character["parts"] = {"face": "fierce", "hair": "twin_tails", "hat": "headset_band", "earrings": "hoops", "top": "zip_jacket", "bottom": "utility_skirt", "gloves": "fingerless", "feet": "sneakers", "belt": "utility_belt", "necklace": "glowing_collar"}
 	cr._apply()
 	cr._preview.set_facing(1)
 	await wait(0.5)
-	await shot("04_creator_f_cyan")
+	await shot("04_creator_custom")
 	cr.character["class"] = "mage"
+	cr.character["parts"] = Catalog.default_loadout("mage", "f")
 	cr._apply()
 	cr._preview.play("attack", true)
 	await wait(0.15)
-	await shot("05_creator_mage_placeholder")
-	cr.character["class"] = "warrior"
+	await shot("05_creator_mage")
+	await shot_classes()
+	cr.character["class"] = "ranger"
+	cr.character["sex"] = "m"
+	cr.character["parts"] = Catalog.default_loadout("ranger", "m")
 	cr._apply()
 	cr._on_create()
 	await wait(0.6)

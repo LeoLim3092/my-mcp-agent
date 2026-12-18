@@ -6,7 +6,7 @@ extends Node
 
 const SAVE_DIR := "user://saves"
 const CONTINUE_SLOT := "continue"
-const FORMAT_VERSION := 1
+const FORMAT_VERSION := 2  ## 2: parts from the art manifest
 
 var save_dir := SAVE_DIR
 
@@ -46,8 +46,12 @@ func load_game(slot: String = CONTINUE_SLOT) -> Dictionary:
 	if typeof(parsed) != TYPE_DICTIONARY or int(parsed.get("version", 0)) > FORMAT_VERSION:
 		return {}
 	var world: Variant = parsed.get("world", {})
+	var character: Variant = parsed.get("character", {})
+	# Version 1 saves predate part sheets: give them their class's default look.
+	if int(parsed.get("version", 0)) < 2 and typeof(character) == TYPE_DICTIONARY:
+		character.erase("parts")
 	return {
-		"character": Catalog.sanitize(parsed.get("character", {})),
+		"character": Catalog.sanitize(character),
 		"world": world if typeof(world) == TYPE_DICTIONARY else {},
 		"saved_at": str(parsed.get("saved_at", "")),
 	}
