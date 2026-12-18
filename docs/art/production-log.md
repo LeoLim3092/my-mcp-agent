@@ -98,3 +98,13 @@ From the Ranger on: fresh agents that start from the pipeline notes, and usage m
 Output: assets/generated/anim_ranger_m/ and anim_ranger_f/ (125 stacked frames each). Round 1 review: APPROVED WITH FIXES, 1 Major (back rifle hidden in W), 6 Minors. Round 2 fixed the Major and the cheap Minors; checked by the producer, not re-audited. 890 sprites pass alpha, palette, 12-colour and edge checks.
 Tokens, measured from the logs: 465,000 of the 700,000 hard limit (artist 327,000, art director 85,000, producer 53,000).
 Open: the hand rifle is shorter than the back rifle so that it fits the cell; short tracer in W.
+
+## 2026-12-18: customization parts and game export
+
+Output: assets/generated/parts/ (464 sheets, 30 hair masks), exported to assets/sprites/characters/ with docs/art/export/manifest.json.
+Per class and sex: 18 clothing and accessory items, 5 faces, 20 hairstyles (normal and under-hat), 5 hats with masks, 3 earrings, body, outfit, weapon, and the Mage's orb.
+Round 1 review: APPROVED WITH FIXES, 7 Majors, 6 Minors. Round 2 fixed the Majors and 2 Minors (weapon_ranger colors, space_buns edge); checked by the producer on the contact sheets, not re-audited.
+Export check: 36 frames (6 per set) rebuilt from the manifest alone. Largest difference from the approved frames: 10 px, except the female Warrior, whose ponytail was remodeled afterwards (up to 500 px; with the old hair sheet, 34 px).
+Tokens, measured from the logs: about 760,000 of the 2,000,000 hard limit.
+The launcher's workspace file limit is back at 5,000. The workspace holds more files than that, so further Blender runs need the limit raised again or old raw files archived first.
+Open: the female Warrior's GIFs and sheet still show the old ponytail; review Minors 9, 10, 12 and 13.

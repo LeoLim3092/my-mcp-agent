@@ -206,6 +206,10 @@ Frame numbers are two digits starting at `00`.
 
 **Sheet layout.** Each cell is 128 x 128 px. A sheet has 8 columns (frames) and 30 rows: the 6 actions in the order idle, walk, attack, skill, hurt, dead, and the 5 directions in the order S, SW, W, NW, N within each action. That makes a 1024 x 3840 px sheet. Unused cells stay fully transparent. Head part sheets are 640 x 384 px: 5 columns (S, SW, W, NW, N) by 3 rows (upright, hurt, lying). Because the layouts are fixed, the game can find any frame without a metadata file.
 
+**Game export.** `python3 scripts/export_character_sprites.py <parts folder>` copies the finished sheets to `assets/sprites/characters/<class>/<sex>/<slot>_<item>.png` and writes `docs/art/export/manifest.json`. The manifest lists every part per class and sex, the cell layout, draw order, hair mask and hat rules, default looks, and the weapon state, head pose and head offset for every frame. The game should read only the manifest. Parts are rendered per class and sex because attack, skill and dead poses differ per class. Exported head sheets are 640 x 768 px: the three pose rows, then hurt flash, pulse 0 and pulse 1. A top may have an `_over` sheet, drawn right after the belt.
+
+A saved or networked character needs only its class, sex and one item id per slot.
+
 ## Acceptance checklist
 
 A character set is done when every item below holds. The agent checks the measurable items in a script and prints the results.

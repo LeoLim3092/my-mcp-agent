@@ -122,6 +122,6 @@
  "dead_s_00": {"weapon": "back", "weapon_draw": "first", "head_pose": "lying", "head_anchor": [28.93, 69.65], "head_offset": [0, 0]},
  "dead_sw_00": {"weapon": "back", "weapon_draw": "first", "head_pose": "lying", "head_anchor": [84.33, 63.36], "head_offset": [0, 0]},
  "dead_w_00": {"weapon": "back", "weapon_draw": "first", "head_pose": "lying", "head_anchor": [103.81, 87.97], "head_offset": [0, 0]},
- "dead_nw_00": {"weapon": "back", "weapon_draw": "last", "head_pose": "lying", "head_anchor": [97.38, 92.45], "head_offset": [0, 0]},
- "dead_n_00": {"weapon": "back", "weapon_draw": "last", "head_pose": "lying", "head_anchor": [68.98, 103.4], "head_offset": [0, 0]}
+ "dead_nw_00": {"weapon": "back", "weapon_draw": "first", "head_pose": "lying", "head_anchor": [97.38, 92.45], "head_offset": [0, 0]},
+ "dead_n_00": {"weapon": "back", "weapon_draw": "first", "head_pose": "lying", "head_anchor": [68.98, 103.4], "head_offset": [0, 0]}
 }
