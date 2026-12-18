@@ -87,7 +87,7 @@ Each class has one silhouette rule that must read at 96 px, even in solid black.
 | Silhouette rule | Widest of the three: huge shoulder pauldrons and a big weapon | Tall and narrow: long split coat, floating drone orb | Lean and angled: hood or visor, long rifle across the back |
 | Weapon | Plasma greatsword with a glowing edge | Holo-staff with a ring emitter | Rail rifle (or energy longbow) |
 | Armor | Full plate, thick gauntlets and boots, back power pack | Light chest plate under a high-collar coat, bare hands with glowing glyphs | Fitted bodysuit, padded vest, utility belt and thigh holster |
-| Base colors | Gunmetal, dark red | White plate, steel-blue coat | Brown, tan |
+| Base colors | Gunmetal, dark red | White plate, steel-blue coat (blue-grey: the bluest mid-tone in the 32-colour palette) | Brown, tan |
 | Accent glow | Orange | Cyan | Lime |
 | Male version | Open-face helmet, short hair, square jaw | Long coat to the ankles, swept-back hair | Hood up, scarf over the lower face |
 | Female version | Ponytail out of the helmet, slimmer plates on the same bulk | Asymmetric coat, side ponytail | Short hair with a visor, no hood |

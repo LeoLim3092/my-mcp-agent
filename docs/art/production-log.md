@@ -72,3 +72,23 @@ Output: assets/generated/anim_warrior_f/ (125 stacked frames, male poses on the 
 Tokens: 2d-artist about 53,000, art-director about 39,000, producer about 35,000 (estimate). Total about 127,000.
 Timing: render 0.077 s mean, pixel pass 0.015 s, full female rebuild 87 s.
 Open: ponytail is rigid (no swing); in SW the back sword covers most of it; stray anim_warrior_f/anim_warrior_m.blend (misnamed female build, not deleted).
+
+## 2026-12-18: Mage animations, male and female (LEO: "Approve, start Mage")
+
+Output: assets/generated/anim_mage_m/ and anim_mage_f/ (125 stacked frames each). New attack (bolt cast) and skill (psionic) poses; other poses reused.
+Round 1 review: APPROVED WITH FIXES, 3 Majors (weak cast in S/W/N, orb popping in walk_nw, partial hurt flash), 4 Minors. Round 2 fixed the Majors; checked by the producer, not re-audited. 1,080 sprites pass alpha, palette, 12-colour and edge checks.
+Open: the N bolt flies mostly sideways; her ponytail covers part of her face in S; orb partly hidden in her hurt_n_00.
+The art driver (not the repo) now allows 40,000 workspace files, because the default limit of 5,000 was reached.
+
+## Token correction (2026-12-18)
+
+Earlier token figures in this log were too low: the agent counter they used is not a running total. Measured from the session logs (new input + output, cache reads excluded):
+
+| Job | Measured | Logged before | Budget |
+| --- | --- | --- | --- |
+| Faces and bodies | 457,000 | about 400,000 | 400,000 |
+| Male Warrior | 701,000 | 455,000 | 700,000 |
+| Female Warrior | 777,000 | 127,000 | 450,000 |
+| Mage, both sexes | 1,201,000 | - | 700,000 |
+
+From the Ranger on: fresh agents that start from the pipeline notes, and usage measured from the logs after each round.
