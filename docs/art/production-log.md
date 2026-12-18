@@ -92,3 +92,9 @@ Earlier token figures in this log were too low: the agent counter they used is n
 | Mage, both sexes | 1,201,000 | - | 700,000 |
 
 From the Ranger on: fresh agents that start from the pipeline notes, and usage measured from the logs after each round.
+
+## 2026-12-18: Ranger animations, male and female
+
+Output: assets/generated/anim_ranger_m/ and anim_ranger_f/ (125 stacked frames each). Round 1 review: APPROVED WITH FIXES, 1 Major (back rifle hidden in W), 6 Minors. Round 2 fixed the Major and the cheap Minors; checked by the producer, not re-audited. 890 sprites pass alpha, palette, 12-colour and edge checks.
+Tokens, measured from the logs: 465,000 of the 700,000 hard limit (artist 327,000, art director 85,000, producer 53,000).
+Open: the hand rifle is shorter than the back rifle so that it fits the cell; short tracer in W.
