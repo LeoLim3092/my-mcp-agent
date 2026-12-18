@@ -55,3 +55,20 @@ Output: assets/generated/anim_warrior_m/ (125 stacked frames). Budget 700,000 to
 Tokens: 2d-artist 237,056, art-director 147,501, producer about 70,000 (estimate). Total about 455,000.
 Timing: render 0.08 s mean, 0.16 s max; pixel pass 0.015 s mean; full rebuild 94 s.
 Open: attack_n_04 sword small; trail ends in a straight cut in attack_n_02 and attack_nw_02; idle_00 glow turns fully red; some frames 1 px from the cell edge; outfit_joints mesh lives only in anim_warrior_m.blend; hat hair masks not made; walk moves about 35 px per loop, so the game speed must match.
+
+## 2026-12-18: female Warrior animations (LEO: "Approve, do female Warrior")
+
+Output: assets/generated/anim_warrior_f/ (125 stacked frames, male poses on the female body; face bright, ponytail_high under the helmet). Limit 450,000 tokens (LEO's card), 3 rounds.
+
+| Round | Agent | Result |
+| --- | --- | --- |
+| 1 | 2d-artist | Female set; idle glow centre kept orange for both sexes |
+| 1 | art-director | APPROVED WITH FIXES: 2 Majors (red ponytail reads as armour; side views read male), 2 Minors |
+| 2 | 2d-artist | Blonde ponytail tilted back; sword drawn first in skill_sw/w for both sexes; dead suit reduced |
+| 2 | art-director | APPROVED WITH FIXES: 1 Major (ponytail reads as horn in SW, tusk in W), 1 Minor (frame 00 sword hidden) |
+| 3 | 2d-artist | Ponytail hangs back and 25 degrees down with a tie and strand line; frame 00 sword drawn last |
+| 3 | producer | 445 female and 470 male sprites pass alpha, palette, 12-colour and edge checks; walk strip viewed; not re-audited |
+
+Tokens: 2d-artist about 53,000, art-director about 39,000, producer about 35,000 (estimate). Total about 127,000.
+Timing: render 0.077 s mean, pixel pass 0.015 s, full female rebuild 87 s.
+Open: ponytail is rigid (no swing); in SW the back sword covers most of it; stray anim_warrior_f/anim_warrior_m.blend (misnamed female build, not deleted).
