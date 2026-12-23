@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "code_name": "unnamed-game-1",
-  "placeholder_name": true,
+  "code_name": "project-cube",
+  "placeholder_name": false,
   "summary": "Sci-fi 2D pixel-art RPG presented like a classic 2D MMO. Offline first, co-op for up to 6 players later.",
   "folders": {
     "code": "game",
