@@ -1,6 +1,7 @@
 """Check story.json and the dialogue files the narrative writer produces.
 
-Usage: python3 scripts/check_narrative.py [narrative folder]
+Usage: python3 scripts/check_narrative.py NARRATIVE_FOLDER
+The game's record names that folder: python3 scripts/game_meta.py show CODE
 Exits 1 and lists every problem if a file breaks the format described in
 .claude/skills/game-narrative/SKILL.md. Uses only the standard library.
 """
@@ -10,11 +11,7 @@ import re
 import sys
 from pathlib import Path
 
-DEFAULT_ROOT = Path(__file__).resolve().parents[1] / "docs" / "narrative"
-CLASSES = {"warrior", "mage", "ranger"}
-MAX_LINE = 180
-MAX_CHOICE = 70
-MAX_PLAYER_NAME = 16
+LIMITS = {"line", "choice", "player_name"}
 FILE_FIELDS = {"format", "id", "chapter", "status", "start", "nodes"}
 NODE_FIELDS = {"speaker", "text", "mood", "set", "branch", "next", "choices", "end"}
 CHOICE_FIELDS = {"text", "next", "if", "set"}
@@ -47,6 +44,18 @@ def _check_story(story):
     errors = []
     if story.get("format") != 1:
         errors.append("format must be 1")
+    classes = story.get("classes")
+    if not isinstance(classes, list) or not all(
+        isinstance(item, str) and item for item in classes
+    ):
+        errors.append("classes must be a list of class ids, empty if there are none")
+    limits = story.get("limits")
+    if (
+        not isinstance(limits, dict)
+        or limits.keys() != LIMITS
+        or not all(type(value) is int and value > 0 for value in limits.values())
+    ):
+        errors.append("limits must give line, choice and player_name as whole numbers")
     for section in ("speakers", "flags"):
         entries = story.get(section)
         if not isinstance(entries, dict):
@@ -68,11 +77,13 @@ def _check_story(story):
 
 
 class _DialogueCheck:
-    def __init__(self, data, file_id, speakers, flags):
+    def __init__(self, data, file_id, story):
         self.data = data
         self.file_id = file_id
-        self.speakers = speakers
-        self.flags = flags
+        self.classes = story["classes"]
+        self.limits = story["limits"]
+        self.speakers = story["speakers"]
+        self.flags = story["flags"]
         self.errors = []
         self.flags_set = set()
         self.flags_read = set()
@@ -113,7 +124,7 @@ class _DialogueCheck:
         if not isinstance(text, str) or not text.strip():
             self.errors.append(f"{where}: text is missing")
             return
-        shown = text.replace("{player_name}", "x" * MAX_PLAYER_NAME)
+        shown = text.replace("{player_name}", "x" * self.limits["player_name"])
         if "{" in shown or "}" in shown:
             self.errors.append(f"{where}: only {{player_name}} may be used in braces")
         if len(shown) > limit:
@@ -138,7 +149,11 @@ class _DialogueCheck:
 
     def _condition(self, where, condition):
         if isinstance(condition, dict):
-            if condition.keys() == {"class"} and condition["class"] in CLASSES:
+            if condition.keys() == {"class"}:
+                if condition["class"] not in self.classes:
+                    self.errors.append(
+                        f"{where}: class {condition['class']!r} is not in story.json"
+                    )
                 return
             if (
                 condition.keys() == {"flag", "is"}
@@ -158,7 +173,7 @@ class _DialogueCheck:
         speaker = node.get("speaker")
         if not isinstance(speaker, str) or speaker not in self.speakers:
             self.errors.append(f"{where}: speaker {speaker!r} is not in story.json")
-        self._text(where, node.get("text"), MAX_LINE)
+        self._text(where, node.get("text"), self.limits["line"])
         if "mood" in node and not isinstance(node["mood"], str):
             self.errors.append(f"{where}: mood must be text")
         if "set" in node:
@@ -200,7 +215,7 @@ class _DialogueCheck:
                 self.errors.append(f"{spot}: must be an object")
                 continue
             self._unknown_fields(spot, choice, CHOICE_FIELDS)
-            self._text(spot, choice.get("text"), MAX_CHOICE)
+            self._text(spot, choice.get("text"), self.limits["choice"])
             self._link(name, spot, choice.get("next"))
             if "if" in choice:
                 self._condition(spot, choice["if"])
@@ -259,7 +274,7 @@ def check(root):
         if error:
             problems.append(f"{path.name}: {error}")
             continue
-        result = _DialogueCheck(data, path.stem, story["speakers"], story["flags"])
+        result = _DialogueCheck(data, path.stem, story)
         result.run()
         problems.extend(f"{path.name}: {message}" for message in result.errors)
         flags_set |= result.flags_set
@@ -273,10 +288,10 @@ def check(root):
 
 
 def main(arguments):
-    if len(arguments) > 1:
+    if len(arguments) != 1:
         print(__doc__)
         return 2
-    problems, count = check(arguments[0] if arguments else DEFAULT_ROOT)
+    problems, count = check(arguments[0])
     for problem in problems:
         print(problem)
     print(f"{count} dialogue file(s) checked, {len(problems)} problem(s).")

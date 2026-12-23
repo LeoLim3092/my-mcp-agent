@@ -1,5 +1,7 @@
 {
   "format": 1,
+  "classes": ["warrior", "mage", "ranger"],
+  "limits": {"line": 180, "choice": 70, "player_name": 16},
   "speakers": {},
   "flags": {}
 }

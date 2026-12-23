@@ -17,18 +17,21 @@ SPEC.loader.exec_module(check_narrative)
 
 SKILL = ROOT / ".claude" / "skills" / "game-narrative" / "SKILL.md"
 FLAG = "ch01_offered_help"
-STORY = {
-    "format": 1,
-    "speakers": {"guide": {"name": "Guide"}},
-    "flags": {FLAG: {"description": "Offered to help.", "set_by": "dialogue"}},
-}
+
+
+def skill_examples():
+    """The story.json and conversation shown in the skill."""
+    blocks = re.findall(
+        r"```json\n(.*?)```", SKILL.read_text(encoding="utf-8"), re.DOTALL
+    )
+    return [json.loads(block) for block in blocks]
+
+
+STORY = skill_examples()[0]
 
 
 def skill_example():
-    block = re.search(
-        r"```json\n(.*?)```", SKILL.read_text(encoding="utf-8"), re.DOTALL
-    )
-    return json.loads(block[1])
+    return skill_examples()[1]
 
 
 class CheckNarrativeTests(unittest.TestCase):
@@ -48,9 +51,8 @@ class CheckNarrativeTests(unittest.TestCase):
         problems = self.check(dialogue, story)
         self.assertTrue(any(text in problem for problem in problems), problems)
 
-    def test_documented_example_and_repository_files_pass(self):
+    def test_documented_example_passes(self):
         self.assertEqual(self.check(skill_example()), [])
-        self.assertEqual(check_narrative.check(check_narrative.DEFAULT_ROOT)[0], [])
 
     def test_branch_on_a_flag_passes(self):
         dialogue = skill_example()
@@ -76,12 +78,16 @@ class CheckNarrativeTests(unittest.TestCase):
             "'ch01_typo' is not in story.json",
             lambda d, n: n["good"].update(set={"ch01_typo": True}),
         )
+        self.assert_problem(
+            "class 'class_z' is not in story.json",
+            lambda d, n: n["ask"]["choices"][1].update({"if": {"class": "class_z"}}),
+        )
         self.assert_problem("unknown field", lambda d, n: n["good"].update(txt="?"))
 
     def test_players_cannot_get_stuck(self):
         self.assert_problem(
             "at least one choice",
-            lambda d, n: n["ask"]["choices"][0].update({"if": {"class": "mage"}}),
+            lambda d, n: n["ask"]["choices"][0].update({"if": {"class": "class_b"}}),
         )
 
         def loop(dialogue, nodes):
@@ -105,6 +111,13 @@ class CheckNarrativeTests(unittest.TestCase):
         self.assert_problem(
             "only {player_name}", lambda d, n: n["good"].update(text="Hi {name}")
         )
+
+    def test_classes_and_limits_come_from_story_json(self):
+        for field in ("classes", "limits"):
+            story = {key: value for key, value in STORY.items() if key != field}
+            self.assertIn(field, self.check(skill_example(), story)[0])
+        short = {**STORY, "limits": {"line": 10, "choice": 70, "player_name": 16}}
+        self.assert_problem("limit is 10", lambda d, n: None, short)
 
     def test_flag_that_is_read_must_be_set(self):
         def read_only(dialogue, nodes):
