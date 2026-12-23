@@ -4,14 +4,15 @@
   "placeholder_name": false,
   "summary": "Sci-fi 2D pixel-art RPG presented like a classic 2D MMO. Offline first, co-op for up to 6 players later.",
   "folders": {
-    "code": "game",
-    "art": "docs/art",
-    "design": "docs/design",
-    "narrative": "docs/narrative",
-    "ui": "docs/ui",
-    "art-source": "assets/source",
-    "sprites": "assets/sprites",
-    "art-tools": "scripts/art"
+    "home": "games/project-cube",
+    "code": "games/project-cube/code",
+    "art": "games/project-cube/art",
+    "design": "games/project-cube/design",
+    "narrative": "games/project-cube/narrative",
+    "ui": "games/project-cube/ui",
+    "art-source": "games/project-cube/assets/source",
+    "sprites": "games/project-cube/assets/sprites",
+    "art-tools": "games/project-cube/art-tools"
   },
   "private_terms": [
     "Warrior",
@@ -29,7 +30,7 @@
       "status": "approved",
       "date": "2026-12-17",
       "summary": "Sci-fi pixel-art characters in a Ragnarok Online style, seen from a fixed camera in 8 directions and built from swappable parts. All designs are original.",
-      "source": "docs/art/sci-fi-character-sprites.md",
+      "source": "games/project-cube/art/sci-fi-character-sprites.md",
       "pr": 1
     },
     {
@@ -39,7 +40,7 @@
       "status": "approved",
       "date": "2026-12-17",
       "summary": "Keep the original 32-colour palette, at most 12 colours per part. Feet are anchored at the pivot. Hair shows under headgear. Weapons stay on the back except when attacking or using a skill.",
-      "source": "docs/art/sci-fi-character-sprites.md",
+      "source": "games/project-cube/art/sci-fi-character-sprites.md",
       "pr": 1,
       "decided_by": "LEO"
     },
@@ -50,7 +51,7 @@
       "status": "draft",
       "date": "2026-12-23",
       "summary": "Quiet sci-fi terminal look: dark flat panels, thin lines and one orange accent.",
-      "source": "docs/ui/ui-style-guide.md",
+      "source": "games/project-cube/ui/ui-style-guide.md",
       "pr": 5
     },
     {
@@ -60,7 +61,7 @@
       "status": "draft",
       "date": "2026-12-18",
       "summary": "How exported character sprites are named, layered and masked, so the game can load them.",
-      "source": "docs/art/export/manifest.json",
+      "source": "games/project-cube/art/export/manifest.json",
       "pr": 1
     },
     {
@@ -70,7 +71,7 @@
       "status": "draft",
       "date": "2026-12-23",
       "summary": "Where story files live and how dialogue is written for the game.",
-      "source": "docs/narrative/README.md",
+      "source": "games/project-cube/narrative/README.md",
       "pr": 4
     },
     {
@@ -98,7 +99,7 @@
       "status": "approved",
       "date": "2026-12-17",
       "summary": "Warrior (STR), Mage (INT) and Ranger (DEX), each male and female, with swappable parts.",
-      "source": "docs/art/sci-fi-character-sprites.md",
+      "source": "games/project-cube/art/sci-fi-character-sprites.md",
       "pr": 1
     },
     {
@@ -116,7 +117,7 @@
       "status": "draft",
       "date": "2026-12-18",
       "summary": "Current base stats for each class. No damage, EXP, enemy or loot rules exist yet.",
-      "source": "game/data/characters.json",
+      "source": "games/project-cube/code/data/characters.json",
       "pr": 2
     },
     {
@@ -126,7 +127,7 @@
       "status": "draft",
       "date": "2026-12-18",
       "summary": "At 96 px tall, the Warrior is the widest, the Mage is tall and narrow, and the Ranger is lean with a long weapon. Details are big armor panels and glowing accents.",
-      "source": "docs/art/sci-fi-character-sprites.md",
+      "source": "games/project-cube/art/sci-fi-character-sprites.md",
       "pr": 1
     },
     {
@@ -136,7 +137,7 @@
       "status": "draft",
       "date": "2026-12-18",
       "summary": "The shared theme holds the UI colours. The game uses a 1280 x 720 base and must work with mouse, keyboard and gamepad. Leave room for party frames for 6 players.",
-      "source": "game/scripts/ui/ui_theme.gd",
+      "source": "games/project-cube/code/scripts/ui/ui_theme.gd",
       "pr": 2
     },
     {
@@ -146,7 +147,7 @@
       "status": "blank",
       "date": "2026-12-23",
       "summary": "LEO will give the setting. Do not invent it.",
-      "source": "docs/narrative/story-bible.md",
+      "source": "games/project-cube/narrative/story-bible.md",
       "pr": 4,
       "decided_by": "LEO"
     },
@@ -157,7 +158,7 @@
       "status": "draft",
       "date": "2026-12-18",
       "summary": "Start menu, character creator and a walkable test area. The README explains how to run and test it.",
-      "source": "game/README.md",
+      "source": "games/project-cube/code/README.md",
       "pr": 2
     },
     {
@@ -167,7 +168,7 @@
       "status": "draft",
       "date": "2026-12-18",
       "summary": "History of each art run, its reviews and its token use.",
-      "source": "docs/art/production-log.md",
+      "source": "games/project-cube/art/production-log.md",
       "pr": 1
     },
     {
@@ -177,7 +178,7 @@
       "status": "draft",
       "date": "2026-12-23",
       "summary": "Tiles are 64 px and walk speed is 150 px/s. The player collision is a 24 px wide circle (see player.gd). The default view is 640 x 360 px and can zoom out to 1280 x 720 px. The test map, id outpost, is 2400 x 1600 px.",
-      "source": "game/scripts/world/world.gd",
+      "source": "games/project-cube/code/scripts/world/world.gd",
       "pr": 2
     },
     {
@@ -187,7 +188,7 @@
       "status": "draft",
       "date": "2026-12-23",
       "summary": "Attack is 6 frames at 10 fps (0.6 s), skill 4 at 6 fps (0.67 s) and hurt 2 at 5 fps (0.4 s). The character stands still during attack and skill. Each class has one attack and one skill animation.",
-      "source": "docs/art/export/manifest.json",
+      "source": "games/project-cube/art/export/manifest.json",
       "pr": 1
     },
     {
@@ -205,7 +206,7 @@
       "status": "draft",
       "date": "2026-12-23",
       "summary": "Swappable parts are cosmetic today. The class outfit hides top, bottom, gloves and shoes.",
-      "source": "game/data/characters.json",
+      "source": "games/project-cube/code/data/characters.json",
       "pr": 2
     },
     {
@@ -215,6 +216,16 @@
       "status": "draft",
       "date": "2026-12-18",
       "summary": "A fully animated class with both sexes costs about 0.5M to 1.2M tokens, measured from session logs because subagent counters under-report. The art workspace had about 8,900 files, over the Blender tool's 5,000 limit, so move old files out before the next run."
+    },
+    {
+      "id": "game-folder",
+      "type": "decision",
+      "title": "One folder for the game",
+      "status": "approved",
+      "date": "2026-12-23",
+      "summary": "Everything for project-cube lives in its own folder. Shared agents, skills and the studio server stay outside it.",
+      "source": "games/project-cube/README.md",
+      "decided_by": "LEO"
     }
   ]
 }

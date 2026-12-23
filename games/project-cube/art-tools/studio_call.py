@@ -8,7 +8,7 @@ import asyncio, json, os, sys
 from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
-WT = os.environ.get("ART_REPO") or os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+WT = os.environ.get("ART_REPO") or os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 SHIM = os.path.join(os.path.dirname(os.path.abspath(__file__)), "server_shim.py")
 
 

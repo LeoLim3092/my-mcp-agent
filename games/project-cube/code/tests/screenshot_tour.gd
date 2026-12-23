@@ -1,6 +1,6 @@
 extends Node
 ## Walks through menu -> creator -> world and saves screenshots. Needs a display:
-##   xvfb-run godot --path game --rendering-driver opengl3 res://tests/screenshot_tour.tscn -- <out_dir>
+##   xvfb-run godot --path games/project-cube/code --rendering-driver opengl3 res://tests/screenshot_tour.tscn -- <out_dir>
 
 var out_dir := "user://tour"
 

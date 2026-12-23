@@ -2,9 +2,9 @@ name: Game tests
 
 on:
   push:
-    paths: ["game/**", ".github/workflows/game-tests.yml"]
+    paths: ["games/project-cube/code/**", ".github/workflows/game-tests.yml"]
   pull_request:
-    paths: ["game/**", ".github/workflows/game-tests.yml"]
+    paths: ["games/project-cube/code/**", ".github/workflows/game-tests.yml"]
 
 jobs:
   godot:
@@ -20,6 +20,6 @@ jobs:
           unzip -q godot.zip
           mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
       - name: Import assets
-        run: ./godot --headless --path game --import
+        run: ./godot --headless --path games/project-cube/code --import
       - name: Run tests
-        run: ./godot --headless --path game res://tests/test_runner.tscn
+        run: ./godot --headless --path games/project-cube/code res://tests/test_runner.tscn

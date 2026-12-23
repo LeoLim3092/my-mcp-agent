@@ -1,11 +1,11 @@
-"""Export the finished character part sheets and write docs/art/export/manifest.json.
+"""Export the finished character part sheets and write games/project-cube/art/export/manifest.json.
 
-Usage: python3 scripts/export_character_sprites.py <folder with the part sheets>
+Usage: python3 games/project-cube/art-tools/export_character_sprites.py <folder with the part sheets>
 
 Copies sheet_<sex>_<class>_<slot>_<item>.png and mask_<sex>_<class>_hat_<item>.png to
 assets/sprites/characters/<class>/<sex>/ and lists every file in the manifest. Then it
 rebuilds frames from the manifest alone, so a missing file or rule fails here and not
-in the game. Standard library only.
+in the game. Paths in the manifest start at the game's folder. Standard library only.
 """
 
 import json
@@ -16,8 +16,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "sprites" / "characters"
-TABLES = ROOT / "docs" / "art" / "test-output"
-MANIFEST = ROOT / "docs" / "art" / "export" / "manifest.json"
+TABLES = ROOT / "art" / "test-output"
+MANIFEST = ROOT / "art" / "export" / "manifest.json"
 CELL = 128
 CLASSES = ["warrior", "mage", "ranger"]
 SEXES = ["m", "f"]

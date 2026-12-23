@@ -25,4 +25,4 @@ Personal paths were replaced with environment variables. Set them in Git Bash, a
 | `ART_PYTHON`, `ART_BLENDER` | Python with the project installed, and the Blender program (WSL paths) |
 | `ART_MAX_FILES` | Optional. Raises the server's limit of 5,000 workspace files for this run only. The finished art workspace holds about 8,900 files. |
 
-The models are in `assets/source/blender/`. The scripts expect them in the workspace: `part_*.blend` and `base_body.blend` in `assets/generated/faces_bodies/` (the five `parts` remakes in `parts_src/`), and the `anim/` files in `assets/generated/anim_<class>_<sex>/`.
+The models are in `games/project-cube/assets/source/blender/`. The scripts expect them in the workspace: `part_*.blend` and `base_body.blend` in `assets/generated/faces_bodies/` (the five `parts` remakes in `parts_src/`), and the `anim/` files in `assets/generated/anim_<class>_<sex>/`.

@@ -10,11 +10,11 @@ always the current version.
 ```
 python3 scripts/game_meta.py list
 python3 scripts/game_meta.py show CODE
-python3 scripts/game_meta.py which docs/art/some-file.md
+python3 scripts/game_meta.py which games/CODE/art/some-file.md
 python3 scripts/game_meta.py new CODE --summary "One line about the game"
 python3 scripts/game_meta.py add CODE --id boss-idea --type proposal \
     --title "First boss" --status proposed --summary "One line" \
-    --source docs/design/first-boss.md
+    --source games/CODE/design/first-boss.md
 python3 scripts/game_meta.py rename OLD NEW
 python3 scripts/game_meta.py check
 ```

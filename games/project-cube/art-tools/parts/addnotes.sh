@@ -16,6 +16,6 @@ Dir: S\parts. Output: assets/generated/parts/ (`sheet_<sex>_<class>_<slot>_<item
 
 ### Sheet rules
 - Body sheets 1024x3840: rows = action x direction. hurt_00 is the flash frame, idle 00/01/03 carry the glow pulse. Weapon sheet: back weapon in idle, walk, hurt, dead; hand weapon in attack and skill.
-- Head sheets 640x768: rows upright, hurt, lying, flash, pulse0, pulse1. idle 00 uses pulse0, 01 and 03 pulse1. Faces do not flash (same as the approved sets). Place with head_offset from docs/art/test-output/anim_<class>_<sex>.json; weapon order is weapon_draw there.
+- Head sheets 640x768: rows upright, hurt, lying, flash, pulse0, pulse1. idle 00 uses pulse0, 01 and 03 pulse1. Faces do not flash (same as the approved sets). Place with head_offset from games/project-cube/art/test-output/anim_<class>_<sex>.json; weapon order is weapon_draw there.
 - Masks: white = erase hair. Covering hats also erase everything above the brim; open hats (headset_band, female ranger_hood) only the hat area. Move the mask with the same head_offset.
 N

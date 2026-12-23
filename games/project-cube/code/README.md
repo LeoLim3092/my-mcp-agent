@@ -6,7 +6,7 @@ Offline single player now; co-op for up to 6 players is designed in and comes la
 ## Run it
 
 1. Download Godot 4.8 (standard, not .NET) from https://godotengine.org/download.
-2. Open Godot, choose **Import**, and pick `game/project.godot`. Press F5.
+2. Open Godot, choose **Import**, and pick `games/project-cube/code/project.godot`. Press F5.
    Or from a terminal: `godot --path game`.
 
 ## What's in this build
@@ -36,15 +36,15 @@ Offline single player now; co-op for up to 6 players is designed in and comes la
 | `scripts/ui/` | Menus, creator, settings, HUD/pause, theme |
 | `shaders/hair_mask.gdshader` | Erases hair under a hat using the hat's hair mask |
 | `data/characters.json` | Class names, stats, creator slot labels |
-| `data/character_manifest.json` | Copy of the art pipeline's `docs/art/export/manifest.json` |
+| `data/character_manifest.json` | Copy of the art pipeline's `games/project-cube/art/export/manifest.json` |
 | `assets/sprites/characters/` | Every part sheet from the art pipeline (494 sheets) |
 | `tests/` | Headless test suite and screenshot tour |
 
 ## Art contract
 
 Everything visual comes from the art pipeline's manifest (PR 1:
-`docs/art/export/manifest.json` and `assets/sprites/characters/`). To update art,
-copy both into `game/data/character_manifest.json` and `game/assets/sprites/characters/`;
+`games/project-cube/art/export/manifest.json` and `games/project-cube/assets/sprites/characters/`). To update art,
+copy both into `games/project-cube/code/data/character_manifest.json` and `games/project-cube/code/assets/sprites/characters/`;
 no code change is needed. The renderer follows the manifest's rules: 128 px cells,
 pivot (64, 116), body sheets by frame x (action row + direction), head sheets by
 direction x head pose shifted by `head_offset` (with hurt-flash and idle pulse rows),
@@ -75,10 +75,10 @@ Offline play already runs on Godot's high-level multiplayer API through an
 ## Tests
 
 ```bash
-godot --headless --path game --import          # first run only
-godot --headless --path game res://tests/test_runner.tscn
+godot --headless --path games/project-cube/code --import          # first run only
+godot --headless --path games/project-cube/code res://tests/test_runner.tscn
 # Screenshots of menu -> creator -> world (needs a display or xvfb-run):
-godot --path game res://tests/screenshot_tour.tscn -- /tmp/tour
+godot --path games/project-cube/code res://tests/screenshot_tour.tscn -- /tmp/tour
 ```
 
-CI runs the suite on every push that touches `game/` (`.github/workflows/game-tests.yml`).
+CI runs the suite on every push that touches `games/project-cube/code/` (`.github/workflows/game-tests.yml`).

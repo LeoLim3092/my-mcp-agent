@@ -1,6 +1,6 @@
 extends Node
 ## Headless test suite. Run from the repo root:
-##   godot --headless --path game res://tests/test_runner.tscn
+##   godot --headless --path games/project-cube/code res://tests/test_runner.tscn
 ## Exits with code 0 when every test passes, 1 otherwise.
 
 var _failures := 0

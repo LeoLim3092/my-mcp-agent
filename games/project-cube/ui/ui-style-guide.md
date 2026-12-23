@@ -1,7 +1,7 @@
 # UI style guide
 
 The rules for every menu, HUD part and dialog in the game. It starts from the look
-already built in `game/scripts/ui/ui_theme.gd`. If this guide and the code disagree,
+already built in `games/project-cube/code/scripts/ui/ui_theme.gd`. If this guide and the code disagree,
 fix one of them in the same change.
 
 **Direction:** a quiet sci-fi terminal. Dark flat panels, thin lines, one orange
@@ -32,7 +32,7 @@ should turn them into tokens:
 | `DANGER` | `#ff6b6b` | Error text and destructive actions |
 
 - UI icons and pixel-art frames use the 32-colour master palette from
-  `docs/art/sci-fi-character-sprites.md`. The panel tokens above are for flat
+  `games/project-cube/art/sci-fi-character-sprites.md`. The panel tokens above are for flat
   surfaces and text.
 - Class colours are orange (Warrior), cyan (Mage) and lime (Ranger). Orange is also
   the UI accent, so always show a class with its name or icon too.
@@ -109,7 +109,7 @@ with the longest legal name (16 characters).
 
 - Screens are built in GDScript, not in the editor. Each `.tscn` is a bare root with
   a script.
-- `UITheme` (`game/scripts/ui/ui_theme.gd`) holds the colour tokens, the shared
+- `UITheme` (`games/project-cube/code/scripts/ui/ui_theme.gd`) holds the colour tokens, the shared
   `Theme` (`UITheme.get_theme()`), and the helpers `label()`, `button()` and `box()`.
 - `project.godot` uses a 1280 x 720 base with stretch mode `canvas_items` and aspect
   `expand`, so the view is at least 1280 x 720, taller on 4:3 and wider on ultrawide.
@@ -118,17 +118,17 @@ with the longest legal name (16 characters).
   `Net.is_offline()`. In co-op it keeps running behind the menu.
 - HUD parts that only show information must ignore the mouse, or they block
   click-to-move.
-- UI art goes in `game/assets/ui/`. Character sprites come from the art pipeline and
+- UI art goes in `games/project-cube/code/assets/ui/`. Character sprites come from the art pipeline and
   are not changed for the UI.
 
 To check a change, from the repo root:
 
 ```bash
-godot --headless --path game res://tests/test_runner.tscn
-.claude/skills/godot-ui-design/scripts/run_ui_audit.sh game docs/ui
+godot --headless --path games/project-cube/code res://tests/test_runner.tscn
+.claude/skills/godot-ui-design/scripts/run_ui_audit.sh games/project-cube/code games/project-cube/ui
 ```
 
-The audit opens the screens listed in `docs/ui/ui_audit_screens.gd`.
+The audit opens the screens listed in `games/project-cube/ui/ui_audit_screens.gd`.
 
 ## Acceptance checklist
 

@@ -1,5 +1,5 @@
 {
-  "_comment": "Game-side character info: class names, stats and creator slot labels. Sprite sheets, parts, draw order and per-frame rules come from data/character_manifest.json (exported by the art pipeline, docs/art/export/manifest.json).",
+  "_comment": "Game-side character info: class names, stats and creator slot labels. Sprite sheets, parts, draw order and per-frame rules come from data/character_manifest.json (exported by the art pipeline, games/project-cube/art/export/manifest.json).",
   "version": 1,
   "sexes": [
     {
