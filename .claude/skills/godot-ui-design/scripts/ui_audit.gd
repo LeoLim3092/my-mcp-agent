@@ -1,91 +1,63 @@
 extends SceneTree
-## Opens every game screen at one window size, saves a screenshot of each and
-## measures the controls. Run from the repo root, one process per window size:
-##   godot --path game --script <abs path to this file> -- <out_dir> <W>x<H>
+## Measures and screenshots a game's screens at one window size. It knows nothing
+## about any game: the game's own screens file opens each screen and calls shot().
+## Normally started by run_ui_audit.sh. By hand, one process per window size:
+##   godot --path <project> --script <this file> -- <out_dir> <W>x<H> <screens.gd>
 ## Prints one line per finding, writes <out_dir>/<W>x<H>/findings.json, and exits
-## with 1 when there is at least one ERROR.
+## with 1 when there is at least one ERROR, or 2 when the audit could not run.
+##
+## The screens file is a script with one function:
+##   extends RefCounted
+##   func run(audit) -> void:
+##       audit.change_scene_to_file("res://title.tscn")
+##       await audit.wait(0.5)
+##       await audit.shot("title", audit.current_scene)
 
-const MIN_FONT := 14
-const MIN_TARGET := 32.0
-const MIN_CONTRAST := 4.5
-const LONG_NAME := "WWWWWWWWWWWWWWWW"  # 16 of the widest letter, the longest legal name
+## Limits. A game's screens file may change them to match its style guide.
+var min_font := 14
+var min_target := 32.0
+var min_contrast := 4.5
+## Colour behind the UI where no panel covers it.
+var background := Color.BLACK
 
-var out_dir := "/tmp/ui_audit"
-var size_text := "1280x720"
+var out_dir := ""
+var size_text := ""
 var findings: Array[Dictionary] = []
 var seen := {}
 var screens := 0
 
 
 func _initialize() -> void:
-	var args := OS.get_cmdline_user_args()
-	if args.size() > 0:
-		out_dir = args[0]
-	if args.size() > 1:
-		size_text = args[1]
 	_run.call_deferred()
 
 
 func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() != 3:
+		push_error("Usage: -- <out_dir> <W>x<H> <screens.gd>")
+		quit(2)
+		return
+	size_text = args[1]
 	var wh := size_text.split("x")
 	if wh.size() != 2 or int(wh[0]) <= 0 or int(wh[1]) <= 0:
 		push_error("Window size must look like 1280x720, got: " + size_text)
 		quit(2)
 		return
-	out_dir = out_dir.path_join(size_text)
+	var script := load(args[2]) as GDScript
+	if script == null or not script.can_instantiate():
+		push_error("Cannot load the screens file: " + args[2])
+		quit(2)
+		return
+	out_dir = args[0].path_join(size_text)
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(int(wh[0]), int(wh[1]))
 
-	var game := root.get_node("Game")
-	var saves := root.get_node("SaveSystem")
-	var catalog := root.get_node("Catalog")
-	# Never touch the player's real save.
-	saves.save_dir = "user://ui_audit_saves_" + size_text
-	saves.delete_save()
-
-	change_scene_to_file(game.MAIN_MENU)
-	await _wait(0.5)
-	var menu := current_scene
-	await _screen("main_menu", menu)
-	menu._show_modes()
-	await _wait(0.2)
-	await _screen("mode_select", menu)
-	menu._show_main()
-	menu._on_settings()
-	await _wait(0.2)
-	await _screen("settings", menu._overlay)
-
-	game.goto_creator()
-	await _wait(0.5)
-	var creator := current_scene
-	creator._name_edit.text = LONG_NAME
-	creator._apply()
-	await _wait(0.2)
-	await _screen("creator", creator)
-
-	var hero: Dictionary = catalog.default_character()
-	hero["name"] = LONG_NAME
-	game.start_new_offline(catalog.sanitize(hero))
-	await _wait(0.6)
-	var hud: Node = game.world._hud
-	await _screen("hud", hud._root, false)
-	hud.open_pause()
-	await _wait(0.2)
-	await _screen("pause", hud._pause)
-	var settings: Array = hud._pause.find_children("*", "Button", true, false).filter(
-		func(b): return b.text == "Settings")
-	if settings.size() > 0:
-		settings[0].pressed.emit()
-		await _wait(0.2)
-		await _screen("pause_settings", hud._pause)
-	hud.close_pause()
-
-	game.save_now()
-	game.goto_main_menu()
-	await _wait(0.5)
-	await _screen("main_menu_continue", current_scene)
-	saves.delete_save()
+	await script.new().run(self)
+	if screens == 0:
+		push_error("The screens file checked no screens: " + args[2])
+		quit(2)
+		return
 
 	var errors := findings.filter(func(f): return f.level == "ERROR").size()
 	var file := FileAccess.open(out_dir.path_join("findings.json"), FileAccess.WRITE)
@@ -96,13 +68,15 @@ func _run() -> void:
 	quit(1 if errors > 0 else 0)
 
 
-func _wait(sec: float) -> void:
+## Waits in real time, also while the game is paused.
+func wait(sec: float) -> void:
 	await create_timer(sec, true, false, true).timeout
 
 
-## `ui` is the topmost layer on screen: for an overlay, pass the overlay itself,
-## so that focus leaking to the screen behind it is reported.
-func _screen(screen: String, ui: Node, needs_focus := true) -> void:
+## Screenshots and checks one screen. `ui` is the topmost layer: for an overlay,
+## pass the overlay itself, so that focus leaking to the screen behind it is reported.
+## Use needs_focus = false for a HUD that only shows information.
+func shot(screen: String, ui: Node, needs_focus := true) -> void:
 	screens += 1
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(out_dir.path_join(screen + ".png"))
@@ -121,8 +95,8 @@ func _screen(screen: String, ui: Node, needs_focus := true) -> void:
 		var box := c.get_global_rect()
 		if not _in_scroll(c) and not view.grow(1.0).encloses(box):
 			_add(screen, "ERROR", "offscreen", c, "rect %s is outside view %s" % [box, view.size])
-		if target and (box.size.x < MIN_TARGET or box.size.y < MIN_TARGET) and not c is Slider:
-			_add(screen, "WARN", "small_target", c, "%dx%d, minimum is %d" % [box.size.x, box.size.y, MIN_TARGET])
+		if target and (box.size.x < min_target or box.size.y < min_target) and not c is Slider:
+			_add(screen, "WARN", "small_target", c, "%dx%d, minimum is %d" % [box.size.x, box.size.y, min_target])
 		if text != "":
 			_check_text(screen, c, text)
 	if needs_focus:
@@ -132,8 +106,8 @@ func _screen(screen: String, ui: Node, needs_focus := true) -> void:
 func _check_text(screen: String, c: Control, text: String) -> void:
 	var font := c.get_theme_font("font")
 	var px := c.get_theme_font_size("font_size")
-	if px < MIN_FONT:
-		_add(screen, "ERROR", "small_font", c, "%d px, minimum is %d" % [px, MIN_FONT])
+	if px < min_font:
+		_add(screen, "ERROR", "small_font", c, "%d px, minimum is %d" % [px, min_font])
 	var wraps: bool = c is Label and c.autowrap_mode != TextServer.AUTOWRAP_OFF
 	if not wraps:
 		var need := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
@@ -143,8 +117,8 @@ func _check_text(screen: String, c: Control, text: String) -> void:
 		return  # disabled text is exempt
 	var bg := _background(c)
 	var ratio := _contrast(_over(c.get_theme_color("font_color"), bg), bg)
-	if ratio < MIN_CONTRAST:
-		_add(screen, "ERROR", "low_contrast", c, "%.1f:1, minimum is %.1f:1" % [ratio, MIN_CONTRAST])
+	if ratio < min_contrast:
+		_add(screen, "ERROR", "low_contrast", c, "%.1f:1, minimum is %.1f:1" % [ratio, min_contrast])
 
 
 ## Walks keyboard/gamepad focus (Tab, Shift+Tab and the four directions).
@@ -208,7 +182,7 @@ func _background(c: Control) -> Color:
 		if sb is StyleBoxFlat:
 			layers.append(sb.bg_color)
 		n = n.get_parent()
-	var out := Color("#0d1018")
+	var out := background
 	for i in range(layers.size() - 1, -1, -1):
 		out = _over(layers[i], out)
 	return out

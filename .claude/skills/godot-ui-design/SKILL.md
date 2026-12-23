@@ -1,24 +1,33 @@
 ---
 name: godot-ui-design
-description: Build and check game UI in Godot 4.8 for this project. Covers the shared theme, layout containers, focus and gamepad support, overlays, HUD rules, and an automatic audit that screenshots every screen at four window sizes. Use when creating, changing or reviewing a menu, HUD or any other on-screen interface.
+description: Build and check game UI in Godot 4. Covers a shared theme, layout containers, focus and gamepad support, overlays, HUD rules, and an automatic audit that screenshots every screen at several window sizes. Use when creating, changing or reviewing a menu, HUD or any other on-screen interface in a Godot game.
 ---
 
 # Godot UI design
 
-The look and the rules are in `docs/ui/ui-style-guide.md`. This skill is the method.
-Run all commands from the repo root. Set `GODOT` to the Godot 4.8 binary if it is
-not on your PATH.
+This skill is the method, and it works for any Godot 4 game. The look, sizes,
+helpers and screens of one game come from its record and its UI style guide:
 
-## How the UI is put together
+```bash
+python3 scripts/game_meta.py show CODE --type decision --type ui --type code
+```
 
-- Screens are built in GDScript, not in the editor. Each `.tscn` is a bare root
-  with a script.
-- `UITheme` (`game/scripts/ui/ui_theme.gd`) holds the colour tokens, the shared
-  `Theme`, and the helpers `label()`, `button()` and `box()`.
-- `project.godot` uses a 1280 x 720 base with stretch mode `canvas_items` and
-  aspect `expand`. The logical view is at least 1280 x 720. It gets taller on 4:3
-  screens and wider on ultrawide ones, so anchor to edges and never assume 1280.
-- `SettingsPanel` is shared by the main menu and the pause menu. Change it once.
+"The `ui` folder" and "the `code` folder" below are the paths that the record gives
+for those names. Set `GODOT` to the Godot version the record asks for if it is not on
+your PATH.
+
+## Before you build
+
+Find these in the style guide and the code, and use them instead of new ones:
+
+- the shared `Theme`, its colour tokens and any helper functions;
+- the base size and stretch settings in `project.godot`. With aspect `expand`, the
+  view gets taller or wider than the base size, so anchor to edges and never assume
+  the base width;
+- panels that several screens share. Change those once.
+
+If the game has no theme yet, make one first: colour tokens, one `Theme` resource or
+script, and type variations for title, heading, body and hint text.
 
 ## Building a screen
 
@@ -26,7 +35,7 @@ not on your PATH.
 extends Control
 
 func _ready() -> void:
-	theme = UITheme.get_theme()
+	theme = SHARED_THEME  # the game's own theme
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -44,10 +53,9 @@ func _ready() -> void:
   `horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER`.
 - **Handle long text on purpose.** Wrap it (`autowrap_mode`) or trim it
   (`text_overrun_behavior`), and give the control a width.
-- **Style through type variations** (`UITheme.label(text, "Muted")`). If you need a
-  second override of the same kind, add a variation to `UITheme`.
-- **Pixel art in UI** uses whole-number scales (1x, 2x, 3x) and nearest filtering,
-  which is the project default.
+- **Style through type variations** (`theme_type_variation`). If you need a second
+  override of the same kind, add a variation to the theme.
+- **Pixel art in UI** uses whole-number scales (1x, 2x, 3x) and nearest filtering.
 - **Give a control a `name`** if a test or another script must find it.
 
 ## Focus and input
@@ -57,14 +65,13 @@ func _ready() -> void:
 - **A dim layer blocks the mouse, not the keyboard or gamepad.** While an overlay is
   open, focus must not reach the screen behind it. Hide that screen's menu, or set
   its controls to `focus_mode = FOCUS_NONE` and restore them on close.
-- `ui_cancel` goes back one level everywhere. `pause` opens and closes the in-game
-  menu. Mark handled events with `set_input_as_handled()`, so one press does not
-  close two layers.
+- `ui_cancel` goes back one level everywhere. Mark handled events with
+  `set_input_as_handled()`, so one press does not close two layers.
 - HUD controls that only show information use `MOUSE_FILTER_IGNORE`, or they swallow
-  click-to-move.
+  clicks meant for the world.
 - UI that must work while the game is paused needs `PROCESS_MODE_ALWAYS`.
-- The world pauses only when `Net.is_offline()`. In co-op it keeps running behind
-  the menu.
+- In online play the world keeps running behind a menu. Pause the tree only when the
+  game says it may.
 
 ## HUD
 
@@ -76,34 +83,41 @@ func _ready() -> void:
 
 ## Checking your work
 
+Run the game's tests as its README says, then the audit:
+
 ```bash
-"${GODOT:-godot}" --headless --path game --import                        # first run only
-"${GODOT:-godot}" --headless --path game res://tests/test_runner.tscn
-.claude/skills/godot-ui-design/scripts/run_ui_audit.sh
+"${GODOT:-godot}" --headless --path <code folder> --import       # first run only
+.claude/skills/godot-ui-design/scripts/run_ui_audit.sh <code folder> <ui folder>
 ```
 
 The audit needs bash, so on Windows run it in WSL. With no display it uses
-`xvfb-run`. It opens each screen at 1280x720, 1920x1080, 1024x768 and 2560x1080 with
-a 16-letter name, and takes about 10 seconds. It uses its own save folder, so the
-player's save is safe. Screenshots land in the folder it prints at the end.
+`xvfb-run`. By default it runs at 1280x720, 1920x1080, 1024x768 and 2560x1080 side by
+side. Set `UI_SIZES` if the style guide lists others. Screenshots land in the folder
+it prints at the end.
+
+The screens to check are in `ui_audit_screens.gd` in the `ui` folder. **When you add a
+screen, add it there,** or it will not be checked. If the file is missing, write it.
+The top of `scripts/ui_audit.gd` shows the format. In that file:
+- open each screen with the longest legal text, then call `audit.shot(name, node)`;
+- for an overlay, pass the overlay node, not the whole scene;
+- point the game at a separate save folder, so the player's save is safe;
+- set `audit.background`, and `min_font`, `min_target` or `min_contrast` if the style
+  guide asks for other limits.
 
 | Finding | Meaning |
 | --- | --- |
 | `offscreen` | A control is partly outside the view |
 | `clipped_text` | The text is wider than its control |
-| `small_font` | Text under 14 px |
-| `low_contrast` | Text under 4.5:1 against its panel (disabled text is exempt) |
+| `small_font` | Text under the minimum size (default 14 px) |
+| `low_contrast` | Text under the minimum contrast (default 4.5:1) against its panel (disabled text is exempt) |
 | `no_initial_focus` | A keyboard or gamepad player has nowhere to start |
 | `focus_behind`, `focus_escapes` | Focus is on, or can reach, the screen behind an overlay |
 | `focus_unreachable` | A control that only the mouse can use |
-| `small_target` (WARN) | A button under 32 x 32 px |
+| `small_target` (WARN) | A button under the minimum size (default 32 x 32 px) |
 
 **Limits.** Contrast is measured against flat panels, not artwork or the game world,
 so check HUD text over the world by eye. The audit does not detect overlapping
 controls or measure text inside a text field.
-
-**When you add a screen**, add it to `_run()` in `scripts/ui_audit.gd`, or it will
-not be checked. For an overlay, pass the overlay node, not the whole scene.
 
 Then open the screenshots and check what a script cannot:
 - Squint at it. Is the first thing you notice the most important thing?
@@ -111,10 +125,10 @@ Then open the screenshots and check what a script cannot:
 - Do left edges line up, and is the spacing from the scale in the style guide?
 - Would a new player understand each label with no explanation?
 
-Look for colours that skipped the theme:
+Look for UI colours that skipped the theme:
 
 ```bash
-grep -rn 'Color("#' game/scripts/ui --include=*.gd | grep -v ui_theme.gd
+grep -rnE 'Color\("#|Color8\(|Color\([0-9]' <code folder> --include=*.gd
 ```
 
 ## Review format

@@ -1,17 +1,23 @@
 #!/usr/bin/env bash
 # Runs ui_audit.gd at every supported window size, in parallel.
-# Usage: run_ui_audit.sh [game_dir]   (GODOT=/path/to/godot to override)
+# Usage: run_ui_audit.sh <code folder> <ui folder>
+# The ui folder holds the game's ui_audit_screens.gd.
+# Optional: GODOT=/path/to/godot, UI_SIZES="1280x720 800x600"
 # Each run writes to a new folder, printed at the end.
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-game="${1:-game}"
+[ $# -eq 2 ] || { echo "Usage: $0 <code folder> <ui folder>" >&2; exit 2; }
+project="$1"
+screens="$2/ui_audit_screens.gd"
 godot="${GODOT:-godot}"
-sizes=(1280x720 1920x1080 1024x768 2560x1080)
+read -r -a sizes <<<"${UI_SIZES:-1280x720 1920x1080 1024x768 2560x1080}"
 
-[ -f "$game/project.godot" ] || { echo "No Godot project in '$game'. Run from the repo root." >&2; exit 2; }
+[ -f "$project/project.godot" ] || { echo "No Godot project in '$project'." >&2; exit 2; }
+[ -f "$screens" ] || { echo "Missing $screens: it lists the screens to check." >&2; exit 2; }
+screens="$(realpath "$screens")"
 command -v "$godot" >/dev/null || { echo "Godot not found. Set GODOT=/path/to/godot." >&2; exit 2; }
 out="$(mktemp -d "${TMPDIR:-/tmp}/ui_audit.XXXXXX")" || exit 2
-[ -d "$game/.godot/imported" ] || "$godot" --headless --path "$game" --import >"$out/import.log" 2>&1
+[ -d "$project/.godot/imported" ] || "$godot" --headless --path "$project" --import >"$out/import.log" 2>&1
 
 run=()
 if [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
@@ -21,8 +27,8 @@ fi
 
 pids=()
 for s in "${sizes[@]}"; do
-  timeout 120 "${run[@]}" "$godot" --path "$game" --audio-driver Dummy \
-    --rendering-driver opengl3 --script "$here/ui_audit.gd" -- "$out" "$s" \
+  timeout 120 "${run[@]}" "$godot" --path "$project" --audio-driver Dummy \
+    --rendering-driver opengl3 --script "$here/ui_audit.gd" -- "$out" "$s" "$screens" \
     >"$out/$s.log" 2>&1 &
   pids+=($!)
 done

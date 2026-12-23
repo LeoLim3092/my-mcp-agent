@@ -105,6 +105,31 @@ Every control must look different in each state, and focus must never be mistake
 Check every screen at 1280x720, 1920x1080, 1024x768 (4:3) and 2560x1080 (ultrawide),
 with the longest legal name (16 characters).
 
+## How the UI is built
+
+- Screens are built in GDScript, not in the editor. Each `.tscn` is a bare root with
+  a script.
+- `UITheme` (`game/scripts/ui/ui_theme.gd`) holds the colour tokens, the shared
+  `Theme` (`UITheme.get_theme()`), and the helpers `label()`, `button()` and `box()`.
+- `project.godot` uses a 1280 x 720 base with stretch mode `canvas_items` and aspect
+  `expand`, so the view is at least 1280 x 720, taller on 4:3 and wider on ultrawide.
+- `SettingsPanel` is shared by the title screen and the pause menu. Change it once.
+- The `pause` input opens and closes the in-game menu. The world pauses only when
+  `Net.is_offline()`. In co-op it keeps running behind the menu.
+- HUD parts that only show information must ignore the mouse, or they block
+  click-to-move.
+- UI art goes in `game/assets/ui/`. Character sprites come from the art pipeline and
+  are not changed for the UI.
+
+To check a change, from the repo root:
+
+```bash
+godot --headless --path game res://tests/test_runner.tscn
+.claude/skills/godot-ui-design/scripts/run_ui_audit.sh game docs/ui
+```
+
+The audit opens the screens listed in `docs/ui/ui_audit_screens.gd`.
+
 ## Acceptance checklist
 
 - [ ] The UI audit reports 0 errors on this screen at all four sizes.
@@ -115,5 +140,5 @@ with the longest legal name (16 characters).
 - [ ] No information is carried by colour alone.
 - [ ] Empty, full and error states and the longest text have been looked at.
 - [ ] All colours and sizes come from `UITheme`.
-- [ ] The screen is in the audit script.
+- [ ] The screen is in `ui_audit_screens.gd`.
 - [ ] LEO has seen a screenshot of any new look.
