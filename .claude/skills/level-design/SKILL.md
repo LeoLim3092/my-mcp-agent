@@ -1,6 +1,6 @@
 ---
 name: level-design
-description: Design maps, dungeons, encounters and quest flow for the 2D sci-fi RPG, with a tile blockout and an automatic check for unreachable areas. Use when creating, changing or reviewing a level.
+description: Design maps, dungeons, encounters and quest flow for a 2D tile-based game, with a tile blockout and an automatic check for unreachable areas. Use when creating, changing or reviewing a level.
 ---
 
 # Level design
@@ -10,29 +10,29 @@ an encounter list with numbers.
 
 ## Measurements
 
-These come from the game code as of December 2026. Check them again in
-`player.gd` and `world.gd` before you use them.
+Load the game's record first (`python3 scripts/game_meta.py show CODE`). Take
+these values from it and the files it links to, and write them at the top of the
+level doc with where each came from. Never reuse another game's numbers.
 
-| Thing | Value | What it means |
-| --- | --- | --- |
-| Tile | 64 px | All blockouts use this grid |
-| Walk speed | 150 px/s | About 2.3 tiles per second; 10 tiles take 4.3 s |
-| Player collision | 24 px circle | Fits a 1 tile gap, but the sprite is about 96 px tall |
-| Default view | 640 x 360 px (1280 x 720 at zoom 2) | About 10 x 5.6 tiles on screen |
-| Zoomed out view | 1280 x 720 px | About 20 x 11 tiles; do not rely on players using it |
-| First test map | 2400 x 1600 px | About 37 x 25 tiles; 16 s to cross on the long side |
-| Co-op party | Up to 6 | Spawn and boss areas must hold everyone |
+| Measure | Why it matters |
+| --- | --- |
+| Tile size in px | The grid for every blockout |
+| Walk speed in px/s | Divide by the tile size for tiles per second, and time every route |
+| Player collision size and drawn size | Collision sets the narrowest gap, drawn size sets what gets hidden |
+| View size in tiles at the default zoom | How far away a threat can first be seen |
+| Largest party | How many people spawns and boss areas must hold |
+| Whether characters move while attacking | How much safe standing room a fight needs |
 
-What follows from them:
+What to do with them:
 
-- The view is much shorter than it is wide. A threat above or below the player
-  appears at about 3 tiles, one at the side at about 5. Give vertical approaches
-  more warning, and never let an enemy hit from off screen.
-- Main paths are at least 2 tiles wide, and 3 or more where fighting happens.
-  One-tile gaps are for optional shortcuts and secrets only.
-- Tall sprites and props hide what stands behind them. Keep pickups, doors and
-  enemy spawns out of the tile directly north of a wall or tall prop.
-- Characters stop to attack, so every fight needs safe ground to stand on, not
+- A threat is first seen at half the view size, which differs by direction on a
+  wide screen. Give the shorter direction more warning, do not rely on players
+  zooming out, and never let an enemy hit from off screen.
+- Main paths fit two characters side by side, and fighting areas at least three.
+  Gaps for one are for optional shortcuts and secrets only.
+- In an angled or top-down view, tall sprites and props hide what stands behind
+  them. Keep pickups, doors and enemy spawns out of those tiles.
+- If characters stop to attack, every fight needs safe ground to stand on, not
   only a path to run along.
 
 ## Steps
@@ -59,19 +59,21 @@ cheap before using it where it is not.
 enemy is the weakest way to raise difficulty. Take HP and damage from the RPG
 data tables, never invent them in a level doc.
 
-**6. Solo and class check.** Walk through each fight as a lone Warrior, Mage and
-Ranger. A long sightline favours the Ranger and a tight room the Warrior, so mix
-them across the map. No fight may need a specific class.
+**6. Class check.** Walk through each fight with each class, alone if the game can
+be played alone. Long sightlines favour ranged classes and tight rooms favour
+melee, so mix them across the map. No fight may need a specific class unless the
+record says so.
 
-**7. Co-op scaling.** State what changes from 1 to 6 players. Prefer adding
-enemies or roles over only raising HP. Say where the party can get split, what
-happens when someone dies, and who triggers doors and bosses.
+**7. Party scaling.** If the game has co-op, state what changes from one player
+to the largest party. Prefer adding enemies or roles over only raising HP. Say
+where the party can get split, what happens when someone dies, and who triggers
+doors and bosses.
 
 ## Blockout format
 
-Plain text, one character per 64 px tile, saved as
-`docs/design/levels/<map_id>.map.txt`. Every row has the same length. Lines that
-start with `;` are comments.
+Plain text, one character per tile, saved as `levels/<map_id>.map.txt` in the
+record's `design` folder. Every row has the same length. Lines that start with
+`;` are comments.
 
 | Char | Meaning | Char | Meaning |
 | --- | --- | --- | --- |
@@ -84,13 +86,18 @@ start with `;` are comments.
 | `a` `b` `c` | Key or switch | `A` `B` `C` | Door opened by the matching key |
 
 ```bash
-python3 .claude/skills/level-design/scripts/check_level.py docs/design/levels/<map_id>.map.txt
+python3 .claude/skills/level-design/scripts/check_level.py <design folder>/levels/<map_id>.map.txt \
+  --tile-px N --speed N --party N --view COLUMNSxROWS
 ```
+
+The four values come from the record and have no defaults. `--path-width` sets how
+many tiles wide the main route must be (default 2); raise it if a character is
+wider than a tile.
 
 It fails on uneven rows, a leaking border, unknown characters, a missing spawn
 or exit, doors without a reachable key, anything the player cannot reach, and too
-little room for 6 players at the spawn. It warns when no exit has a route 2 tiles
-wide, when that route must cross a hazard, and when enemies are within view of
+little room for the party at the spawn. It warns when no exit has a wide enough
+route, when that route must cross a hazard, and when enemies are within view of
 the spawn. It prints the walking time to the nearest exit. A pass proves the map
 is connected, not that it is fun.
 
@@ -106,13 +113,13 @@ Purpose · level range · first-run time · teaches · leads to
 | # | Area | Beat | Intensity 1-5 | What the player learns or gets |
 
 ## Encounters
-| Id | Tile (col,row) | Enemies (id x count) | Roles | Terrain used | Warning the player gets | Solo target time | Change for 2-6 players |
+| Id | Tile (col,row) | Enemies (id x count) | Roles | Terrain used | Warning the player gets | Solo target time | Change for larger parties |
 
 ## Quest flow
 Objective, steps, gating, rewards. Text needed from the writer.
 
 ## Checks
-Checker output, plus the solo result for each class.
+Checker command and output, plus the result for each class.
 
 ## Needs
 Art, UI, writing and code this level needs that does not exist yet.

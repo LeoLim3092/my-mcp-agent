@@ -1,6 +1,6 @@
 ---
 name: rpg-design
-description: Design RPG systems for the 2D sci-fi RPG - stats, combat formulas, class skills, levelling, enemies, loot, economy and balance - and prove the numbers with a simulation. Use when creating, tuning or reviewing any game system or number.
+description: Design RPG systems for any game with a record - stats, combat formulas, class skills, levelling, enemies, loot, economy and balance - and prove the numbers with a simulation. Use when creating, tuning or reviewing any game system or number.
 ---
 
 # RPG systems design
@@ -10,28 +10,26 @@ simulate to check. Never start from a table of numbers.
 
 ## What exists
 
-Snapshot from December 2026. Check it again in `game/data/characters.json`,
-`player.gd` and the sprite spec before you use it.
+Load the game's record first (`python3 scripts/game_meta.py show CODE`). From it
+and the files it links to, list in the system doc, with sources:
 
-| Class | STR | INT | DEX | VIT | HP | EN |
-| --- | --- | --- | --- | --- | --- | --- |
-| Warrior | 9 | 2 | 4 | 7 | 140 | 40 |
-| Mage | 2 | 10 | 5 | 4 | 90 | 120 |
-| Ranger | 4 | 3 | 10 | 5 | 110 | 70 |
+- classes, base stats, resources and level rules that exist, and which rules do
+  not exist yet, because the first system you design will set them;
+- the length of each combat animation (frames divided by fps), and whether the
+  character can move during it;
+- tile size, movement speed and view size;
+- the supported player counts, and which machine decides combat results.
 
-EN is the energy that skills cost. Characters also have a saved `level`. The
-rules for damage, EXP, enemies, items and loot do not exist yet, so the first
-system you design sets them.
+What to do with the animation and view numbers:
 
-| Animation | Length | Limit it puts on design |
-| --- | --- | --- |
-| Attack | 6 frames at 10 fps, 0.6 s | The character stands still, so at most 1.67 attacks per second |
-| Skill | 4 frames at 6 fps, 0.67 s | One pose per class; make skills differ by effect, area, cost and timing |
-| Hurt | 2 frames at 5 fps, 0.4 s | A stun on every hit would lock a player against a pack; limit how often it plays |
-
-- Attack speed bonuses need faster playback. Say so, and set a cap.
-- The default view is about 10 x 5.6 tiles of 64 px. Keep attack range at 5
-  tiles or less, and remember that only about 3 tiles show above and below.
+- Attack length caps the attack rate: a 0.5 s attack allows at most 2 per second.
+  Attack speed bonuses need faster playback, so say so and set a cap.
+- If several skills share one animation, make them differ by effect, area, cost
+  and timing. A new animation has an art cost, so list it.
+- If a hurt animation interrupts the player, limit how often it plays. A stun on
+  every hit locks a player against a group.
+- Keep attack range within half the view in the shorter direction, or say how the
+  player sees what is hitting them.
 
 ## Order of work
 
@@ -45,25 +43,26 @@ write a minimal version of it first and mark it as a draft.
 4. **Enemies.** Roles and stats that hit the targets.
 5. **Progression.** EXP curve, points per level, unlocks.
 6. **Loot and economy.** Item budgets, drop rates, currency in and out.
-7. **Co-op scaling.** 1 to 6 players.
+7. **Party scaling.** One player to the largest party, if there is co-op.
 
 ## Combat targets
 
-Starting proposals. Change them on purpose and log the decision.
+If the record sets targets, use those. Otherwise start from these, which suit a
+medium-paced action RPG, and log what you change.
 
-| Situation (same level, solo) | Target |
+| Situation (same level, one player) | Target |
 | --- | --- |
 | Normal enemy | Dies in 2 to 4 s |
 | Elite | 12 to 20 s |
 | Boss | 2 to 4 min |
 | Player ignoring one normal enemy | Survives 20 s or more |
-| Boss's biggest hit | 40 to 60% of a Mage's HP, always avoidable, with a 0.8 s warning or longer |
+| Boss's biggest hit | 40 to 60% of the frailest class's HP, always avoidable, with a 0.8 s warning or longer |
 | Class balance | Time to clear the same fight within 15% across classes |
 
-Compare classes on time to clear with the damage they take and the EN they use,
-not on damage per second alone. The Warrior trades range for toughness, the Mage
-trades toughness for area and burst, the Ranger trades burst for range and
-steadiness.
+Compare classes on time to clear with the damage they take and the resource they
+use, not on damage per second alone. Write one line per class on what it is best
+at and what it gives up for that, such as range for toughness. A class that
+gives up nothing is too strong.
 
 ## Stats and formulas
 
@@ -88,9 +87,9 @@ Each skill needs a reason not to be used every time it is ready.
 Id · class · unlock level · type (active, passive, toggle)
 Fantasy in one line, and the decision it gives the player
 Damage as % of attack · targets · shape, range and radius in tiles
-EN cost · cooldown · cast time · effects with chance and duration
+Resource cost · cooldown · cast time · effects with chance and duration
 Scaling per rank · works with · countered by
-Animation used (attack, skill, or new) · effect art needed
+Animation used (existing or new) · effect art needed
 Solo use · co-op use
 ```
 
@@ -103,8 +102,8 @@ repeat without a gap.
 Design by role first: rusher, tank, shooter, support, area denial. Each enemy
 asks the player one question ("can you dodge the charge?"). List: id, role,
 level, HP, attack, defense, speed in px/s, range in tiles, attack pattern with
-warning times, weakness, drops, EXP. Player walk speed is 150 px/s, so an enemy
-faster than that cannot be escaped on foot.
+warning times, weakness, drops, EXP. An enemy faster than the player's walk
+speed cannot be escaped on foot, so use that on purpose.
 
 ## Progression
 
@@ -125,34 +124,34 @@ faster than that cannot be escaped on foot.
   For anything important, add a guarantee after a set number of tries.
 - List every source and sink of currency per hour at three levels (early,
   middle, cap). If sources beat sinks for long, prices stop mattering.
-- Paper-doll parts are cosmetic today. Say clearly when an item changes stats,
-  looks or both, and which slot it uses. Class outfits hide top, bottom, gloves
-  and shoes.
+- Say clearly when an item changes stats, looks or both, and which slot it uses.
+  Take the slots, and which ones hide others, from the record.
 
-## Co-op scaling
+## Party scaling
 
-State HP, enemy count, EXP share and loot rule for 1 to 6 players. Loot is
-personal unless there is a reason otherwise. Playing together should be slightly
-faster per person than solo, never required. Skills that help allies must still
-be worth using alone. The host calculates every result.
+For a game with co-op, state HP, enemy count, EXP share and loot rule for every
+supported party size. Loot is personal unless there is a reason otherwise.
+Playing together should be slightly faster per person than solo, never required.
+Skills that help allies must still be worth using alone. Results are calculated
+where the record says, never on a machine that could cheat others.
 
 ## Prove it
 
-Write a small Python script with only the standard library in
-`docs/design/sim/<topic>.py`. It reads the proposed values from
-`docs/design/data/`, so that the doc and the simulation cannot disagree. Use a
+Write a small Python script with only the standard library as `sim/<topic>.py`
+in the record's `design` folder. It reads the proposed values from the `data`
+folder beside it, so that the doc and the simulation cannot disagree. Use a
 fixed random seed and print a table. Check at least:
 
 - time to kill and damage taken for each class against each enemy role, at the
   first, middle and last level in scope;
-- the EN budget over a 60 s fight, including what happens at 0 EN;
+- the resource budget over a 60 s fight, including what happens when it runs out;
 - the strongest and weakest sensible build, which should be within about 2x;
 - one deliberate attempt to break it: stack a single stat, or repeat one skill;
 - for progression and economy: hours per level, and currency per hour.
 
-Simulate the action times in the table above. Ignoring that characters stand
-still to attack makes melee look better than it is. Put the output in the doc,
-with every target that was missed and what you changed.
+Simulate the real animation times. If characters stand still to attack, ignoring
+that makes melee look better than it is. Put the output in the doc, with every
+target that was missed and what you changed.
 
 ## System doc template
 
