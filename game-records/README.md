@@ -23,15 +23,42 @@ python3 scripts/game_meta.py check
 
 ## Keeping games apart
 
-- Every folder in `owns` belongs to exactly one game. A new game gets
-  `games/CODE/` unless you choose other folders with `--owns`.
+- Every path in `folders` belongs to exactly one game. A new game gets
+  `games/CODE/art`, `games/CODE/design` and so on, unless you choose other
+  folders with `--folder NAME=PATH`.
 - An entry can only point to a file inside its own game's folders, or to a web
   link.
 - `check` fails when two games claim the same folder, when a record or file of
   one game mentions another game's code name, or when a document is missing. It
   cannot spot copied ideas or art that do not carry a code name.
 - Files that no game owns, such as the MCP server and the agents, are shared.
-  Keep game-specific facts out of them.
+
+## Generic agents
+
+An agent, skill or role holds professional method: how to rig, balance, write,
+lay out or test. Everything about one game comes from its record. So an agent:
+
+- loads the record with `show CODE` before it works, and stops if it has no code
+  name or no record;
+- names folders by their name in the record, such as "the `design` folder", not
+  by path;
+- reads classes, setting, sizes, look, engine version and player counts from the
+  record's entries and the documents they link to;
+- uses neutral examples, such as "class A".
+
+`check` scans `.claude/` and `roles/` and fails on any line with a game's code
+name, one of its folder paths or one of its `private_terms`. Add the words that
+only make sense in your game to that list.
+
+One generic agent is preferred over a copy per game, so that an improvement
+reaches every game at once.
+
+## MCP server roles
+
+The server's roles cannot see this repo. Run
+`python3 scripts/game_meta.py export CODE ~/game_workspace` after the record
+changes. They read it from `studio://memory/architecture`. Use one workspace per
+game: `export` refuses a workspace that already holds another game.
 
 ## Status
 

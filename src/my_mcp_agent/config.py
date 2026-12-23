@@ -63,5 +63,10 @@ BLENDER_EXECUTABLE: str = (
     if (PROJECT_ROOT / ".runtime/blender/blender").is_file()
     else "blender"
 )  # Trusted operator setting.
-MEMORY_DOCUMENTS: tuple[str, ...] = ("GDD.md", "ARCHITECTURE.md", "CODING_STANDARDS.md")
+MEMORY_DOCUMENTS: tuple[str, ...] = (
+    "GAME_RECORD.md",  # Written by scripts/game_meta.py export
+    "GDD.md",
+    "ARCHITECTURE.md",
+    "CODING_STANDARDS.md",
+)
 WEB_MAX_BYTES: int = 2_000_000

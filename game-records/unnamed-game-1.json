@@ -3,15 +3,23 @@
   "code_name": "unnamed-game-1",
   "placeholder_name": true,
   "summary": "Sci-fi 2D pixel-art RPG presented like a classic 2D MMO. Offline first, co-op for up to 6 players later.",
-  "owns": [
-    "game",
-    "docs/art",
-    "docs/design",
-    "docs/narrative",
-    "docs/ui",
-    "assets/source",
-    "assets/sprites",
-    "scripts/art"
+  "folders": {
+    "code": "game",
+    "art": "docs/art",
+    "design": "docs/design",
+    "narrative": "docs/narrative",
+    "ui": "docs/ui",
+    "art-source": "assets/source",
+    "sprites": "assets/sprites",
+    "art-tools": "scripts/art"
+  },
+  "private_terms": [
+    "Warrior",
+    "Mage",
+    "Ranger",
+    "sci-fi",
+    "Ragnarok",
+    "MMO"
   ],
   "entries": [
     {
@@ -92,6 +100,44 @@
       "summary": "Warrior (STR), Mage (INT) and Ranger (DEX), each male and female, with swappable parts.",
       "source": "docs/art/sci-fi-character-sprites.md",
       "pr": 1
+    },
+    {
+      "id": "solo-and-coop-rule",
+      "type": "game-design",
+      "title": "Every level works alone",
+      "status": "draft",
+      "date": "2026-12-23",
+      "summary": "Each class can finish every level and boss alone, and each design says how it scales from 1 to 6 players. The host decides enemies, damage and loot. Male and female never differ in stats."
+    },
+    {
+      "id": "class-stats",
+      "type": "game-design",
+      "title": "Class base stats",
+      "status": "draft",
+      "date": "2026-12-18",
+      "summary": "Current base stats for each class. No damage, EXP, enemy or loot rules exist yet.",
+      "source": "game/data/characters.json",
+      "pr": 2
+    },
+    {
+      "id": "class-silhouettes",
+      "type": "art-direction",
+      "title": "Class shapes",
+      "status": "draft",
+      "date": "2026-12-18",
+      "summary": "At 96 px tall, the Warrior is the widest, the Mage is tall and narrow, and the Ranger is lean with a long weapon. Details are big armor panels and glowing accents.",
+      "source": "docs/art/sci-fi-character-sprites.md",
+      "pr": 1
+    },
+    {
+      "id": "ui-code",
+      "type": "ui",
+      "title": "UI theme and base size",
+      "status": "draft",
+      "date": "2026-12-18",
+      "summary": "The shared theme holds the UI colours. The game uses a 1280 x 720 base and must work with mouse, keyboard and gamepad. Leave room for party frames for 6 players.",
+      "source": "game/scripts/ui/ui_theme.gd",
+      "pr": 2
     },
     {
       "id": "setting",
