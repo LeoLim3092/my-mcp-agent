@@ -1,0 +1,126 @@
+{
+  "_comment": "Game-side character info: class names, stats and creator slot labels. Sprite sheets, parts, draw order and per-frame rules come from data/character_manifest.json (exported by the art pipeline, docs/art/export/manifest.json).",
+  "version": 1,
+  "sexes": [
+    {
+      "id": "m",
+      "name": "Male"
+    },
+    {
+      "id": "f",
+      "name": "Female"
+    }
+  ],
+  "classes": [
+    {
+      "id": "warrior",
+      "name": "Warrior",
+      "main_stat": "STR",
+      "blurb": "Heavy exo-armor trooper with a plasma greatsword. Takes hits and holds the line.",
+      "base_stats": {
+        "STR": 9,
+        "INT": 2,
+        "DEX": 4,
+        "VIT": 7,
+        "HP": 140,
+        "EN": 40
+      }
+    },
+    {
+      "id": "mage",
+      "name": "Mage",
+      "main_stat": "INT",
+      "blurb": "Psionic technomancer with a holo-staff and a floating drone orb. Strong energy skills.",
+      "base_stats": {
+        "STR": 2,
+        "INT": 10,
+        "DEX": 5,
+        "VIT": 4,
+        "HP": 90,
+        "EN": 120
+      }
+    },
+    {
+      "id": "ranger",
+      "name": "Ranger",
+      "main_stat": "DEX",
+      "blurb": "Light recon sharpshooter with a rail rifle. Fast, precise, fights at range.",
+      "base_stats": {
+        "STR": 4,
+        "INT": 3,
+        "DEX": 10,
+        "VIT": 5,
+        "HP": 110,
+        "EN": 70
+      }
+    }
+  ],
+  "manifest": "res://data/character_manifest.json",
+  "creator_slots": [
+    {
+      "id": "outfit",
+      "name": "Class outfit",
+      "optional": true,
+      "note": "Hides top, bottom, gloves and shoes"
+    },
+    {
+      "id": "hat",
+      "name": "Headgear",
+      "optional": true
+    },
+    {
+      "id": "hair",
+      "name": "Hair",
+      "optional": true
+    },
+    {
+      "id": "face",
+      "name": "Face",
+      "optional": false
+    },
+    {
+      "id": "earrings",
+      "name": "Earrings",
+      "optional": true
+    },
+    {
+      "id": "top",
+      "name": "Top",
+      "optional": true,
+      "hidden_by": "outfit"
+    },
+    {
+      "id": "bottom",
+      "name": "Bottom",
+      "optional": true,
+      "hidden_by": "outfit"
+    },
+    {
+      "id": "gloves",
+      "name": "Gloves",
+      "optional": true,
+      "hidden_by": "outfit"
+    },
+    {
+      "id": "feet",
+      "name": "Shoes",
+      "optional": true,
+      "hidden_by": "outfit"
+    },
+    {
+      "id": "belt",
+      "name": "Belt",
+      "optional": true
+    },
+    {
+      "id": "necklace",
+      "name": "Necklace",
+      "optional": true
+    }
+  ],
+  "fixed_slots": [
+    "body",
+    "weapon",
+    "orb"
+  ]
+}
