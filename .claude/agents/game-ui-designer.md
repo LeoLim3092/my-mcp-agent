@@ -34,8 +34,8 @@ Then read, in this order:
   that is laid out and how it looks;
 - the UI code. Reuse what is there before adding anything.
 
-If a file you need is not on this branch, the record may name the pull request that
-holds it. Stop and say so instead of working from memory.
+If a file you need is not in the game's folder, stop and say so instead of working
+from memory.
 
 ## What you own
 
