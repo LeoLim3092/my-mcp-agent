@@ -169,6 +169,44 @@
       "summary": "History of each art run, its reviews and its token use.",
       "source": "docs/art/production-log.md",
       "pr": 1
+    },
+    {
+      "id": "level-measurements",
+      "type": "game-design",
+      "title": "Level measurements",
+      "status": "draft",
+      "date": "2026-12-23",
+      "summary": "Tiles are 64 px and walk speed is 150 px/s. The player collision is a 24 px wide circle (see player.gd). The default view is 640 x 360 px and can zoom out to 1280 x 720 px. The test map, id outpost, is 2400 x 1600 px.",
+      "source": "game/scripts/world/world.gd",
+      "pr": 2
+    },
+    {
+      "id": "combat-timing",
+      "type": "game-design",
+      "title": "Combat animation timing",
+      "status": "draft",
+      "date": "2026-12-23",
+      "summary": "Attack is 6 frames at 10 fps (0.6 s), skill 4 at 6 fps (0.67 s) and hurt 2 at 5 fps (0.4 s). The character stands still during attack and skill. Each class has one attack and one skill animation.",
+      "source": "docs/art/export/manifest.json",
+      "pr": 1
+    },
+    {
+      "id": "energy-stat",
+      "type": "game-design",
+      "title": "What EN means",
+      "status": "draft",
+      "date": "2026-12-23",
+      "summary": "EN is read as the energy that skills cost. This is an assumption: no skill cost is built yet."
+    },
+    {
+      "id": "item-slots",
+      "type": "game-design",
+      "title": "Item slots",
+      "status": "draft",
+      "date": "2026-12-23",
+      "summary": "Swappable parts are cosmetic today. The class outfit hides top, bottom, gloves and shoes.",
+      "source": "game/data/characters.json",
+      "pr": 2
     }
   ]
 }
