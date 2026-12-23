@@ -1,0 +1,136 @@
+"""Game records stay valid and one game cannot leak into another."""
+
+import contextlib
+import importlib.util
+import io
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location(
+    "game_meta", REPO / "scripts/game_meta.py"
+)
+game_meta = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(game_meta)
+
+
+class GameMetaTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+
+    def run_cli(self, *argv):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = game_meta.main(list(argv), root=self.root)
+        return code, out.getvalue()
+
+    def write(self, path, text):
+        target = self.root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+
+    def two_games(self):
+        for code in ("iron-comet", "blue-fox"):
+            self.assertEqual(self.run_cli("new", code, "--summary", "A game")[0], 0)
+
+    def add(self, code, *extra):
+        return self.run_cli(
+            *("add", code, "--id", "look", "--type", "art-direction"),
+            *("--title", "Look", "--status", "draft", "--summary", "Pixels"),
+            *extra,
+        )
+
+    def test_show_prints_only_the_requested_game(self):
+        self.two_games()
+        self.assertEqual(self.add("iron-comet")[0], 0)
+        code, text = self.run_cli("show", "iron-comet")
+        self.assertEqual(code, 0)
+        self.assertIn("Look [draft", text)
+        self.assertNotIn("blue-fox", text)
+
+    def test_unknown_or_unsafe_code_name_is_refused(self):
+        for code in ("nope", "../secret", "Iron Comet", ""):
+            with self.subTest(code=code):
+                self.assertEqual(self.run_cli("show", code)[0], 2)
+
+    def test_entry_cannot_point_into_another_game(self):
+        self.two_games()
+        for source in (
+            "games/blue-fox/art.md",
+            "games/iron-comet/../blue-fox/art.md",
+            "games/iron-comet-two/art.md",
+            "/etc/passwd",
+        ):
+            with self.subTest(source=source):
+                self.assertEqual(self.add("iron-comet", "--source", source)[0], 2)
+        self.assertEqual(game_meta.load(self.root, "iron-comet")["entries"], [])
+
+    def test_games_cannot_share_a_folder(self):
+        self.two_games()
+        code, text = self.run_cli(
+            "new", "third", "--summary", "x", "--owns", "games/blue-fox/art"
+        )
+        self.assertEqual(code, 2)
+        self.assertIn("owned by blue-fox", text)
+        game = game_meta.load(self.root, "iron-comet")
+        game["owns"].append("games")
+        game_meta.save(self.root, game)
+        code, text = self.run_cli("check")
+        self.assertEqual(code, 1)
+        self.assertIn("both own", text)
+
+    def test_check_finds_another_games_name_in_files_and_records(self):
+        self.two_games()
+        self.assertEqual(self.run_cli("check")[0], 0)
+        self.write("games/iron-comet/plan.md", "Reuse the Blue-Fox palette")
+        self.write("games/iron-comet/ok.md", "blue-foxes are animals")
+        code, text = self.run_cli("check")
+        self.assertEqual(code, 1)
+        self.assertIn("plan.md belongs to iron-comet but mentions blue-fox", text)
+        self.assertNotIn("ok.md", text)
+        self.add("blue-fox", "--decided-by", "the iron-comet team")
+        self.assertIn(
+            "record of blue-fox mentions iron-comet", self.run_cli("check")[1]
+        )
+
+    def test_missing_document_is_a_problem_unless_a_pr_holds_it(self):
+        self.two_games()
+        source = "games/iron-comet/art.md"
+        self.add("iron-comet", "--source", source)
+        self.assertEqual(self.run_cli("check")[0], 1)
+        self.add("iron-comet", "--source", source, "--pr", "9")
+        code, text = self.run_cli("check")
+        self.assertEqual(code, 0)
+        self.assertIn("see PR 9", text)
+        self.assertEqual(len(game_meta.load(self.root, "iron-comet")["entries"]), 1)
+
+    def test_rename_moves_the_record_and_reports_leftovers(self):
+        self.two_games()
+        self.write("games/iron-comet/plan.md", "iron-comet plan")
+        self.assertEqual(self.run_cli("rename", "iron-comet", "blue-fox")[0], 2)
+        code, text = self.run_cli("rename", "iron-comet", "red-star")
+        self.assertEqual(code, 0)
+        self.assertIn("games/iron-comet/plan.md", text)
+        self.assertEqual(game_meta.codes(self.root), ["blue-fox", "red-star"])
+
+    def test_which_names_the_owner(self):
+        self.two_games()
+        self.assertIn("blue-fox", self.run_cli("which", "games/blue-fox/a.md")[1])
+        self.assertIn("shared", self.run_cli("which", "src/server.py")[1])
+
+    def test_broken_record_is_reported(self):
+        self.write("game-records/bad.json", "{")
+        self.write("game-records/worse.json", '{"format": 1, "extra": 2}')
+        code, text = self.run_cli("check")
+        self.assertEqual(code, 1)
+        self.assertIn("2 problem(s)", text)
+
+    def test_repository_records_pass(self):
+        self.assertEqual(game_meta.check(REPO)[0], [])
+
+
+if __name__ == "__main__":
+    unittest.main()
