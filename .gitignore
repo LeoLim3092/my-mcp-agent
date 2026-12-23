@@ -16,3 +16,4 @@ studio_ledger.db*
 
 # Operator-installed portable execution runtimes
 .runtime/
+.supervisor/
