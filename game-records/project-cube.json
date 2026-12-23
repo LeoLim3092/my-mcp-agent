@@ -1,0 +1,220 @@
+{
+  "format": 1,
+  "code_name": "project-cube",
+  "placeholder_name": false,
+  "summary": "Sci-fi 2D pixel-art RPG presented like a classic 2D MMO. Offline first, co-op for up to 6 players later.",
+  "folders": {
+    "code": "game",
+    "art": "docs/art",
+    "design": "docs/design",
+    "narrative": "docs/narrative",
+    "ui": "docs/ui",
+    "art-source": "assets/source",
+    "sprites": "assets/sprites",
+    "art-tools": "scripts/art"
+  },
+  "private_terms": [
+    "Warrior",
+    "Mage",
+    "Ranger",
+    "sci-fi",
+    "Ragnarok",
+    "MMO"
+  ],
+  "entries": [
+    {
+      "id": "character-art-spec",
+      "type": "art-direction",
+      "title": "Character sprite spec",
+      "status": "approved",
+      "date": "2026-12-17",
+      "summary": "Sci-fi pixel-art characters in a Ragnarok Online style, seen from a fixed camera in 8 directions and built from swappable parts. All designs are original.",
+      "source": "docs/art/sci-fi-character-sprites.md",
+      "pr": 1
+    },
+    {
+      "id": "sprite-rules",
+      "type": "art-direction",
+      "title": "Sprite rules",
+      "status": "approved",
+      "date": "2026-12-17",
+      "summary": "Keep the original 32-colour palette, at most 12 colours per part. Feet are anchored at the pivot. Hair shows under headgear. Weapons stay on the back except when attacking or using a skill.",
+      "source": "docs/art/sci-fi-character-sprites.md",
+      "pr": 1,
+      "decided_by": "LEO"
+    },
+    {
+      "id": "ui-style-guide",
+      "type": "ui",
+      "title": "UI style guide",
+      "status": "draft",
+      "date": "2026-12-23",
+      "summary": "Quiet sci-fi terminal look: dark flat panels, thin lines and one orange accent.",
+      "source": "docs/ui/ui-style-guide.md",
+      "pr": 5
+    },
+    {
+      "id": "sprite-manifest",
+      "type": "protocol",
+      "title": "Sprite export format",
+      "status": "draft",
+      "date": "2026-12-18",
+      "summary": "How exported character sprites are named, layered and masked, so the game can load them.",
+      "source": "docs/art/export/manifest.json",
+      "pr": 1
+    },
+    {
+      "id": "dialogue-format",
+      "type": "protocol",
+      "title": "Story and dialogue files",
+      "status": "draft",
+      "date": "2026-12-23",
+      "summary": "Where story files live and how dialogue is written for the game.",
+      "source": "docs/narrative/README.md",
+      "pr": 4
+    },
+    {
+      "id": "engine",
+      "type": "decision",
+      "title": "Build in Godot 4.8",
+      "status": "approved",
+      "date": "2026-12-18",
+      "summary": "The game is built in Godot 4.8 with GDScript. The earlier Unity work is left untouched.",
+      "decided_by": "LEO"
+    },
+    {
+      "id": "play-modes",
+      "type": "decision",
+      "title": "Offline first, online later",
+      "status": "approved",
+      "date": "2026-12-18",
+      "summary": "Offline mode comes first. Co-op for up to 6 players comes later, and the code must allow online play.",
+      "decided_by": "LEO"
+    },
+    {
+      "id": "classes",
+      "type": "decision",
+      "title": "Three classes",
+      "status": "approved",
+      "date": "2026-12-17",
+      "summary": "Warrior (STR), Mage (INT) and Ranger (DEX), each male and female, with swappable parts.",
+      "source": "docs/art/sci-fi-character-sprites.md",
+      "pr": 1
+    },
+    {
+      "id": "solo-and-coop-rule",
+      "type": "game-design",
+      "title": "Every level works alone",
+      "status": "draft",
+      "date": "2026-12-23",
+      "summary": "Each class can finish every level and boss alone, and each design says how it scales from 1 to 6 players. The host decides enemies, damage and loot. Male and female never differ in stats."
+    },
+    {
+      "id": "class-stats",
+      "type": "game-design",
+      "title": "Class base stats",
+      "status": "draft",
+      "date": "2026-12-18",
+      "summary": "Current base stats for each class. No damage, EXP, enemy or loot rules exist yet.",
+      "source": "game/data/characters.json",
+      "pr": 2
+    },
+    {
+      "id": "class-silhouettes",
+      "type": "art-direction",
+      "title": "Class shapes",
+      "status": "draft",
+      "date": "2026-12-18",
+      "summary": "At 96 px tall, the Warrior is the widest, the Mage is tall and narrow, and the Ranger is lean with a long weapon. Details are big armor panels and glowing accents.",
+      "source": "docs/art/sci-fi-character-sprites.md",
+      "pr": 1
+    },
+    {
+      "id": "ui-code",
+      "type": "ui",
+      "title": "UI theme and base size",
+      "status": "draft",
+      "date": "2026-12-18",
+      "summary": "The shared theme holds the UI colours. The game uses a 1280 x 720 base and must work with mouse, keyboard and gamepad. Leave room for party frames for 6 players.",
+      "source": "game/scripts/ui/ui_theme.gd",
+      "pr": 2
+    },
+    {
+      "id": "setting",
+      "type": "narrative",
+      "title": "Setting and story bible",
+      "status": "blank",
+      "date": "2026-12-23",
+      "summary": "LEO will give the setting. Do not invent it.",
+      "source": "docs/narrative/story-bible.md",
+      "pr": 4,
+      "decided_by": "LEO"
+    },
+    {
+      "id": "game-build",
+      "type": "code",
+      "title": "Playable build",
+      "status": "draft",
+      "date": "2026-12-18",
+      "summary": "Start menu, character creator and a walkable test area. The README explains how to run and test it.",
+      "source": "game/README.md",
+      "pr": 2
+    },
+    {
+      "id": "art-log",
+      "type": "other",
+      "title": "Art production log",
+      "status": "draft",
+      "date": "2026-12-18",
+      "summary": "History of each art run, its reviews and its token use.",
+      "source": "docs/art/production-log.md",
+      "pr": 1
+    },
+    {
+      "id": "level-measurements",
+      "type": "game-design",
+      "title": "Level measurements",
+      "status": "draft",
+      "date": "2026-12-23",
+      "summary": "Tiles are 64 px and walk speed is 150 px/s. The player collision is a 24 px wide circle (see player.gd). The default view is 640 x 360 px and can zoom out to 1280 x 720 px. The test map, id outpost, is 2400 x 1600 px.",
+      "source": "game/scripts/world/world.gd",
+      "pr": 2
+    },
+    {
+      "id": "combat-timing",
+      "type": "game-design",
+      "title": "Combat animation timing",
+      "status": "draft",
+      "date": "2026-12-23",
+      "summary": "Attack is 6 frames at 10 fps (0.6 s), skill 4 at 6 fps (0.67 s) and hurt 2 at 5 fps (0.4 s). The character stands still during attack and skill. Each class has one attack and one skill animation.",
+      "source": "docs/art/export/manifest.json",
+      "pr": 1
+    },
+    {
+      "id": "energy-stat",
+      "type": "game-design",
+      "title": "What EN means",
+      "status": "draft",
+      "date": "2026-12-23",
+      "summary": "EN is read as the energy that skills cost. This is an assumption: no skill cost is built yet."
+    },
+    {
+      "id": "item-slots",
+      "type": "game-design",
+      "title": "Item slots",
+      "status": "draft",
+      "date": "2026-12-23",
+      "summary": "Swappable parts are cosmetic today. The class outfit hides top, bottom, gloves and shoes.",
+      "source": "game/data/characters.json",
+      "pr": 2
+    },
+    {
+      "id": "art-run-costs",
+      "type": "protocol",
+      "title": "Art run costs and limits",
+      "status": "draft",
+      "date": "2026-12-18",
+      "summary": "A fully animated class with both sexes costs about 0.5M to 1.2M tokens, measured from session logs because subagent counters under-report. The art workspace had about 8,900 files, over the Blender tool's 5,000 limit, so move old files out before the next run."
+    }
+  ]
+}
