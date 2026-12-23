@@ -1,14 +1,30 @@
 ---
 name: blender-pixel-sprites
-description: Make RO-style pixel art character sprites by modeling low-poly 3D in Blender and rendering through the run_blender_script MCP tool. Use for any sprite, sprite sheet or style test for this game.
+description: Make layered pixel art character sprites by modeling low-poly 3D in Blender and rendering through the run_blender_script MCP tool. Use for any sprite, sprite sheet or style test. Game-specific values come from the game's record and art spec.
 ---
 
 # Blender pixel sprites (3D to 2D pipeline)
 
-Use this skill to turn low-poly Blender models into crisp pixel art sprites, with
-8 facing directions and a fixed high camera like classic 2D MMOs. The art spec is
-`docs/art/sci-fi-character-sprites.md`. Read it first: it sets sizes, palette,
-classes, animations and file names. This skill covers how to do it.
+Use this skill to turn low-poly Blender models into crisp pixel art sprites seen
+from a fixed camera, in several facing directions. This skill is the method only.
+Every game-specific value (cell size, character height, pivot, camera pitch,
+directions, palette, classes, animations, file names and folders) comes from the
+game's record and the art spec it links:
+
+```
+python3 scripts/game_meta.py show CODE --type decision --type art-direction --type protocol
+```
+
+Read the spec first. The code below uses these names for the spec's values; the
+numbers shown are examples only, so replace them with the spec's:
+
+```python
+CELL = 64             # sprite cell size in px (spec)
+HEIGHT_PX = 48        # character height in px (spec)
+PIVOT = (32, 58)      # pixel where the standing point lands (spec)
+PITCH = 30            # camera pitch in degrees below horizontal (spec)
+DIRS = {"s": 0, "sw": -45, "w": -90, "nw": -135, "n": 180}  # rendered directions (spec)
+```
 
 Adapted from:
 - coreway-labs/blender-sprite-render (MIT): headless ortho rendering at a fixed
@@ -16,7 +32,7 @@ Adapted from:
 - J. S. Abbott, "Creating 2D pixel art style isometric sprites from a 3D model in
   Blender" (ArtStation): ortho camera, filter size 0.01, Standard view transform,
   transparent film, hard toon banding.
-- Common 8-direction sprite render scripts: rotate the model, not the camera.
+- Common multi-direction sprite render scripts: rotate the model, not the camera.
 
 Changed for this repo: the Abbott tutorial's toon shading (Shader to RGB) and the
 compositor Pixelate trick need EEVEE or a GPU. Our sandbox has neither, so we use
@@ -62,7 +78,7 @@ sc.cycles.max_bounces = 2
 sc.cycles.filter_width = 0.01          # crisp pixel edges, no AA blur
 sc.render.threads_mode = 'FIXED'
 sc.render.threads = 1
-sc.render.resolution_x = sc.render.resolution_y = 128
+sc.render.resolution_x = sc.render.resolution_y = CELL
 sc.render.resolution_percentage = 100
 sc.render.film_transparent = True
 sc.view_settings.view_transform = 'Standard'   # no Filmic/AgX color shift
@@ -70,14 +86,13 @@ sc.view_settings.look = 'None'
 sc.render.image_settings.file_format = 'PNG'
 sc.render.image_settings.color_mode = 'RGBA'
 
-# Orthographic camera, 40 degrees below horizontal, looking toward +Y.
-PITCH = 40
+# Orthographic camera, PITCH degrees below horizontal, looking toward +Y.
 cam_data = bpy.data.cameras.new("SpriteCam")
 cam_data.type = 'ORTHO'
-cam_data.ortho_scale = 1.92             # measured in the 2026-12-10 test run; recalibrate (section 2), then freeze
+cam_data.ortho_scale = 2.0              # starting guess; calibrate (section 2), then freeze
 cam = bpy.data.objects.new("SpriteCam", cam_data)
 sc.collection.objects.link(cam)
-d, target_z = 10.0, 0.8                 # aim at the hips of a ~1.6 unit tall model
+d, target_z = 10.0, 0.8                 # aim at the hips (here a ~1.6 unit tall model)
 cam.location = (0, -d * math.cos(math.radians(PITCH)), target_z + d * math.sin(math.radians(PITCH)))
 cam.rotation_euler = (math.radians(90 - PITCH), 0, 0)
 sc.camera = cam
@@ -107,24 +122,24 @@ camera). Calibrate in this order, because changing `ortho_scale` moves the pivot
 from bpy_extras.object_utils import world_to_camera_view
 def to_px(world_co):
     v = world_to_camera_view(sc, cam, Vector(world_co))
-    return v.x * 128, (1 - v.y) * 128      # x right, y down, like image editors
+    return v.x * CELL, (1 - v.y) * CELL    # x right, y down, like image editors
 
 # 1) Scale. Measure the real silhouette, not the model's height: the 40 degree
 #    pitch adds the body's depth, so 1.6 units tall is NOT 1.6 units on screen.
 body = bpy.data.objects["Body"]
 ys = [to_px(body.matrix_world @ v.co)[1] for v in body.data.vertices]
 height_px = max(ys) - min(ys)
-cam.data.ortho_scale *= height_px / 96
+cam.data.ortho_scale *= height_px / HEIGHT_PX
 # 2) Pivot. Only after the scale is final.
 cam.data.shift_x = cam.data.shift_y = 0
 px, py = to_px((0, 0, 0))
-cam.data.shift_x = (px - 64) / 128
-cam.data.shift_y = (116 - py) / 128
+cam.data.shift_x = (px - PIVOT[0]) / CELL
+cam.data.shift_y = (PIVOT[1] - py) / CELL
 print("META:" + json.dumps({"ortho_scale": cam.data.ortho_scale,
       "shift": [cam.data.shift_x, cam.data.shift_y]}), flush=True)
 ```
 
-Repeat once to confirm the height is 96 px, then save `studio.blend` and never
+Repeat once to confirm the height is HEIGHT_PX, then save `studio.blend` and never
 change these numbers again. Every part file must use the camera from
 `studio.blend`. Delete any other camera before saving a part file.
 
@@ -135,8 +150,8 @@ change these numbers again. Every part file must use the camera from
 - Flat shading (`bpy.ops.object.shade_flat()`), one material per palette color.
 - Exaggerate: a detail smaller than about 0.03 units (2 px) disappears. Make
   shoulders, weapons, helmets and hair larger than real life.
-- Male and female are two shape keys on one base mesh (code below). Set
-  `key_blocks["female"].value = 1.0` before rendering a female set.
+- Body variants (for example two body types) are shape keys on one base mesh
+  (code below). Set the variant's key to 1.0 before rendering that variant.
 - Glow parts use an Emission shader at strength 1.0, with the accent's palette
   color converted to linear (`srgb_to_linear`). Higher strength clips the color
   off its palette value.
@@ -149,7 +164,7 @@ def srgb_to_linear(hex_rgb):
     return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)
 
 # Shape keys that actually move vertices. Check the delta: a key whose
-# max delta is 0 does nothing, which the 2026-12-10 test run caught too late.
+# max delta is 0 does nothing, a bug that has slipped past review before.
 def add_shape_key(obj, name, move):        # move(co) -> new co, in object space
     if not obj.data.shape_keys:
         obj.shape_key_add(name="Basis")
@@ -204,7 +219,6 @@ def quiet_render():
     finally:
         os.dup2(saved, 1); os.close(null); os.close(saved)
 
-DIRS = {"s": 0, "sw": -45, "w": -90, "nw": -135, "n": 180}
 root = bpy.data.objects["Root"]
 def render(prefix, action, direction, frames):
     root.rotation_euler.z = math.radians(DIRS[direction])
@@ -217,8 +231,9 @@ def render(prefix, action, direction, frames):
         print("META:" + json.dumps({"frame": sc.render.filepath}), flush=True)
 ```
 
-Only S, SW, W, NW and N are rendered. The game mirrors SW, W and NW for SE, E and
-NE. Render at most one action in one direction per call. On Blender 4.4 or later,
+Render only the directions the spec lists. If the spec mirrors directions in
+the engine (for example rendering west-facing and mirroring for east-facing),
+never render the mirrored ones. Render at most one action in one direction per call. On Blender 4.4 or later,
 if an assigned action does not play, also set `arm.animation_data.action_slot`
 to the action's first slot.
 
@@ -275,13 +290,14 @@ def render_layer(part_objs, body_objs, out_path):
         ob.is_holdout = False
 ```
 
-Render the body layer itself with every part hidden and no holdout. Head parts
-(face, hair, hat, earrings) render only the 5 directions and 3 head poses. For
+Render the body layer itself with every part hidden and no holdout. If the spec
+renders head parts (for example face, hair, headgear) separately on a head
+anchor, render them only in the directions and head poses the spec lists. For
 each body frame, print the `head_anchor` bone's head position in pixels with
-`to_px`, so the orchestrator can write `anchors_<sex>.json`.
+`to_px`, so the orchestrator can write the spec's anchor file per body variant.
 
 For the catalog test, stack layers in numpy in the spec's draw order: paste each
-layer where its alpha is 1. Add a 128 px cell per part to the catalog strip.
+layer where its alpha is 1. Add one CELL-sized cell per part to the catalog strip.
 
 ## 5. Pixel pass in numpy (separate call)
 
@@ -339,7 +355,7 @@ exactly (8-bit PNG). If they drift, convert with `np.round(x * 255) / 255` first
 
 ## 6. Sprite sheets
 
-Use a fixed grid so the game needs no metadata: 128 px cells, 8 columns (frames),
+Use a fixed grid so the game needs no metadata: CELL-sized cells, one column per frame,
 rows ordered by action, then direction (see the spec). Build the sheet as one
 numpy array top-down, paste each `spr_*.png`, and save with `save_rgba`.
 

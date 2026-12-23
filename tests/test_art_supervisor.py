@@ -59,7 +59,7 @@ class ResumeTests(unittest.TestCase):
                 "n = len(p.read_text().splitlines()) if p.exists() else 0\n"
                 "p.open('a').write(' '.join(sys.argv[1:]) + '\\n')\n"
                 f"print('Claude AI usage limit reached|{past}') if n == 0 else "
-                "print(json.dumps({'result': 'ORCHESTRATION_STATUS: NEEDS_LEO'}))\n"
+                "print(json.dumps({'result': 'ORCHESTRATION_STATUS: NEEDS_OWNER'}))\n"
             )
             fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
             files = {
@@ -71,13 +71,15 @@ class ResumeTests(unittest.TestCase):
                 patch.object(sup, "LOCK_FILE", files["LOCK_FILE"]),
                 patch.object(sup, "LOG_FILE", files["LOG_FILE"]),
             ):
-                code = sup.main(["--claude", str(fake), "--check-minutes", "1"])
+                code = sup.main(
+                    ["--code", "game-x", "--claude", str(fake), "--check-minutes", "1"]
+                )
 
             self.assertEqual(code, 0)
             lines = calls.read_text().splitlines()
             self.assertEqual(len(lines), 2)
             self.assertIn("--session-id", lines[0])
-            self.assertIn("/art-orchestration", lines[0])
+            self.assertIn("/art-orchestration code=game-x", lines[0])
             state = json.loads(files["STATE_FILE"].read_text())
             self.assertIn(f"--resume {state['session_id']}", lines[1])
             self.assertFalse(files["LOCK_FILE"].exists())

@@ -16,6 +16,4 @@ studio_ledger.db*
 
 # Operator-installed portable execution runtimes
 .runtime/
-docs/art/supervisor.lock
-docs/art/supervisor.log
-docs/art/supervisor-state.json
+.supervisor/

@@ -2,7 +2,7 @@
 
 Starts the orchestrator headless with `claude -p`, reads how it ended, and:
 
-- DONE, NEEDS_LEO, BLOCKED or BUDGET_RUN: stops, because a person must act.
+- DONE, NEEDS_OWNER, BLOCKED or BUDGET_RUN: stops, because a person must act.
 - Claude usage limit hit: sleeps until the reset time shown in the error, or
   checks again every --check-minutes when no reset time is given, then resumes
   the same session so no context is lost.
@@ -14,11 +14,11 @@ The orchestrator reports how it ended with a final line
 
 Usage (from the repo root, in WSL or any shell where `claude` works):
 
-    python scripts/art_supervisor.py --scope warrior_m --budget-tokens 1500000 \
+    python scripts/art_supervisor.py --code CODE --scope style_test --budget-tokens 1500000 \
         --allowed-tools "Agent,Read,Write,Edit,mcp__studio__run_blender_script"
 
 Run it in the background with nohup or tmux. Stop it with Ctrl+C, or by deleting
-the lock file. State is kept in docs/art/supervisor-state.json, so a restarted
+the lock file. State is kept in .supervisor/<CODE>/supervisor-state.json, so a restarted
 supervisor resumes the same session.
 """
 
@@ -36,12 +36,13 @@ import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-STATE_FILE = ROOT / "docs/art/supervisor-state.json"
-LOCK_FILE = ROOT / "docs/art/supervisor.lock"
-LOG_FILE = ROOT / "docs/art/supervisor.log"
+STATE_DIR = ROOT / ".supervisor"  # per game: .supervisor/<CODE>/, set in main()
+STATE_FILE = STATE_DIR / "supervisor-state.json"
+LOCK_FILE = STATE_DIR / "supervisor.lock"
+LOG_FILE = STATE_DIR / "supervisor.log"
 
 STATUS_RE = re.compile(r"ORCHESTRATION_STATUS:\s*([A-Z_]+)")
-STOP_STATUSES = {"DONE", "NEEDS_LEO", "BLOCKED", "BUDGET_RUN"}
+STOP_STATUSES = {"DONE", "NEEDS_OWNER", "BLOCKED", "BUDGET_RUN"}
 LIMIT_RE = re.compile(
     r"usage limit|hit your limit|limit reached|rate limit|quota", re.IGNORECASE
 )
@@ -147,19 +148,21 @@ def build_command(args: argparse.Namespace, state: dict) -> list[str]:
     if state.get("started"):
         cmd += ["--resume", state["session_id"]]
         cmd.append(
-            "Continue the /art-orchestration run from docs/art/production-log.md. "
+            f"Continue the /art-orchestration run for code={args.code} from its production log. "
             "End with the ORCHESTRATION_STATUS line."
         )
     else:
         cmd += ["--session-id", state["session_id"]]
         cmd.append(
-            f"/art-orchestration scope={args.scope} budget_tokens={args.budget_tokens}"
+            f"/art-orchestration code={args.code} scope={args.scope} "
+            f"budget_tokens={args.budget_tokens}"
         )
     return cmd
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--code", required=True, help="the game's code name")
     parser.add_argument("--scope", default="style_test")
     parser.add_argument("--budget-tokens", type=int, default=1_500_000)
     parser.add_argument("--allowed-tools", default="")
@@ -169,6 +172,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--claude", default="claude", help="path to the claude CLI")
     parser.add_argument("--new", action="store_true", help="ignore saved state")
     args = parser.parse_args(argv)
+
+    global STATE_FILE, LOCK_FILE, LOG_FILE
+    if STATE_FILE.parent == STATE_DIR:  # not overridden (tests patch these)
+        game_dir = STATE_DIR / args.code
+        STATE_FILE = game_dir / STATE_FILE.name
+        LOCK_FILE = game_dir / LOCK_FILE.name
+        LOG_FILE = game_dir / LOG_FILE.name
 
     if LOCK_FILE.exists():
         log(f"another supervisor seems to be running ({LOCK_FILE}); delete it if not")
@@ -202,7 +212,7 @@ def main(argv: list[str] | None = None) -> int:
             now = dt.datetime.now().astimezone()
 
             if kind in STOP_STATUSES:
-                log(f"stopping: {kind} needs a person. See docs/art/production-log.md")
+                log(f"stopping: {kind} needs a person. See the production log")
                 return 0
             if kind == "BUDGET_DAILY":
                 sleep_until(next_utc_reset(now), args.check_minutes)
