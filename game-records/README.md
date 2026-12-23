@@ -1,8 +1,13 @@
 # Game records
 
 One JSON file per game, named after the game's project code name. Each record
-says which folders belong to that game and lists its art direction, protocols,
-proposals, decisions and other documents, with a link to each one.
+says where the game's own folder is and lists its art direction, protocols,
+proposals, decisions and other documents.
+
+**Git ignores the records, and games live outside this repo**, so neither is
+pushed with the studio. By default the game `CODE` lives in `../CODE`, next to this
+repo. A fresh clone has no records: copy them over from a backup, or start one
+with `new`. Back up your records and game folders yourself.
 
 The record points to documents. It does not copy them, so the document itself is
 always the current version.
@@ -10,11 +15,11 @@ always the current version.
 ```
 python3 scripts/game_meta.py list
 python3 scripts/game_meta.py show CODE
-python3 scripts/game_meta.py which docs/art/some-file.md
+python3 scripts/game_meta.py which ../CODE/art/some-file.md
 python3 scripts/game_meta.py new CODE --summary "One line about the game"
 python3 scripts/game_meta.py add CODE --id boss-idea --type proposal \
     --title "First boss" --status proposed --summary "One line" \
-    --source docs/design/first-boss.md
+    --source design/first-boss.md
 python3 scripts/game_meta.py rename OLD NEW
 python3 scripts/game_meta.py check
 ```
@@ -23,14 +28,13 @@ python3 scripts/game_meta.py check
 
 ## Keeping games apart
 
-- Every path in `folders` belongs to exactly one game. A new game gets
-  `games/CODE/art`, `games/CODE/design` and so on, unless you choose other
-  folders with `--folder NAME=PATH`.
-- An entry can only point to a file inside its own game's folders, or to a web
-  link.
-- `check` fails when two games claim the same folder, when a record or file of
-  one game mentions another game's code name, or when a document is missing. It
-  cannot spot copied ideas or art that do not carry a code name.
+- Every game has its own `root` folder, outside this repo and outside every other
+  game's folder. Choose another place with `new CODE --root PATH`.
+- `folders` names the parts of that folder, such as `art` or `code`. An entry can
+  only point to a file inside one of them, or to a web link.
+- `check` fails when two games share a folder, when a record or file of one game
+  mentions another game's code name, or when a document is missing. It cannot spot
+  copied ideas or art that do not carry a code name.
 - Files that no game owns, such as the MCP server and the agents, are shared.
 
 ## Generic agents
@@ -47,7 +51,7 @@ lay out or test. Everything about one game comes from its record. So an agent:
 - uses neutral examples, such as "class A".
 
 `check` scans `.claude/` and `roles/` and fails on any line with a game's code
-name, one of its folder paths or one of its `private_terms`. Add the words that
+name or one of its `private_terms`. Add the words that
 only make sense in your game to that list.
 
 One generic agent is preferred over a copy per game, so that an improvement
@@ -55,7 +59,7 @@ reaches every game at once.
 
 ## MCP server roles
 
-The server's roles cannot see this repo. Run
+The server's roles cannot see the game folder. Run
 `python3 scripts/game_meta.py export CODE ~/game_workspace` after the record
 changes. They read it from `studio://memory/architecture`. Use one workspace per
 game: `export` refuses a workspace that already holds another game.

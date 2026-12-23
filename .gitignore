@@ -17,3 +17,10 @@ studio_ledger.db*
 # Operator-installed portable execution runtimes
 .runtime/
 .supervisor/
+
+# Game records are private to each machine; games live outside this repo
+game-records/*
+!game-records/README.md
+/games/
+*.db
+*.sqlite*

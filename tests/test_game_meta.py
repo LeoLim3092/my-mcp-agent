@@ -3,6 +3,7 @@
 import contextlib
 import importlib.util
 import io
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -19,7 +20,9 @@ class GameMetaTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
+        self.games = Path(temporary.name).resolve()
+        self.root = self.games / "studio"
+        self.root.mkdir()
 
     def run_cli(self, *argv):
         out = io.StringIO()
@@ -35,6 +38,7 @@ class GameMetaTests(unittest.TestCase):
     def two_games(self):
         for code in ("iron-comet", "blue-fox"):
             self.assertEqual(self.run_cli("new", code, "--summary", "A game")[0], 0)
+            (self.games / code).mkdir()
 
     def add(self, code, *extra):
         return self.run_cli(
@@ -62,9 +66,9 @@ class GameMetaTests(unittest.TestCase):
     def test_entry_cannot_point_into_another_game(self):
         self.two_games()
         for source in (
-            "games/blue-fox/art.md",
-            "games/iron-comet/../blue-fox/art.md",
-            "games/iron-comet-two/art.md",
+            "../blue-fox/art/x.md",
+            "art/../../blue-fox/art/x.md",
+            "music/x.md",
             "/etc/passwd",
         ):
             with self.subTest(source=source):
@@ -74,22 +78,38 @@ class GameMetaTests(unittest.TestCase):
     def test_games_cannot_share_a_folder(self):
         self.two_games()
         code, text = self.run_cli(
-            "new", "third", "--summary", "x", "--folder", "art=games/blue-fox/art/old"
+            "new", "third", "--summary", "x", "--root", "../blue-fox/art"
         )
         self.assertEqual(code, 2)
-        self.assertIn("owned by blue-fox", text)
+        self.assertIn("already used by blue-fox", text)
         game = game_meta.load(self.root, "iron-comet")
-        game["folders"]["all"] = "games"
+        game["root"] = "../blue-fox"
         game_meta.save(self.root, game)
         code, text = self.run_cli("check")
         self.assertEqual(code, 1)
-        self.assertIn("both own", text)
+        self.assertIn("share a folder", text)
+
+    def test_game_folder_must_be_outside_the_repo(self):
+        for home in ("games/x", ".", "..", str(self.root / "x")):
+            with self.subTest(home=home):
+                code, text = self.run_cli(
+                    "new", "third", "--summary", "x", "--root", home
+                )
+                self.assertEqual(code, 2)
+                self.assertIn("outside this repo", text)
+        self.assertEqual(game_meta.codes(self.root), [])
+
+    def test_missing_game_folder_is_a_problem(self):
+        self.run_cli("new", "iron-comet", "--summary", "x")
+        code, text = self.run_cli("check")
+        self.assertEqual(code, 1)
+        self.assertIn("does not exist", text)
 
     def test_check_finds_another_games_name_in_files_and_records(self):
         self.two_games()
         self.assertEqual(self.run_cli("check")[0], 0)
-        self.write("games/iron-comet/art/plan.md", "Reuse the Blue-Fox palette")
-        self.write("games/iron-comet/art/ok.md", "blue-foxes are animals")
+        self.write("../iron-comet/art/plan.md", "Reuse the Blue-Fox palette")
+        self.write("../iron-comet/art/ok.md", "blue-foxes are animals")
         code, text = self.run_cli("check")
         self.assertEqual(code, 1)
         self.assertIn("plan.md belongs to iron-comet but mentions blue-fox", text)
@@ -99,24 +119,20 @@ class GameMetaTests(unittest.TestCase):
             "record of blue-fox mentions iron-comet", self.run_cli("check")[1]
         )
 
-    def test_missing_document_is_a_problem_unless_a_pr_holds_it(self):
+    def test_missing_document_is_a_problem(self):
         self.two_games()
-        source = "games/iron-comet/art/look.md"
-        self.add("iron-comet", "--source", source)
+        self.add("iron-comet", "--source", "art/look.md")
         self.assertEqual(self.run_cli("check")[0], 1)
-        self.add("iron-comet", "--source", source, "--pr", "9")
-        code, text = self.run_cli("check")
-        self.assertEqual(code, 0)
-        self.assertIn("see PR 9", text)
-        self.assertEqual(len(game_meta.load(self.root, "iron-comet")["entries"]), 1)
+        self.write("../iron-comet/art/look.md", "Look")
+        self.assertEqual(self.run_cli("check")[0], 0)
 
     def test_rename_moves_the_record_and_reports_leftovers(self):
         self.two_games()
-        self.write("games/iron-comet/art/plan.md", "iron-comet plan")
+        self.write("../iron-comet/art/plan.md", "iron-comet plan")
         self.assertEqual(self.run_cli("rename", "iron-comet", "blue-fox")[0], 2)
         code, text = self.run_cli("rename", "iron-comet", "red-star")
         self.assertEqual(code, 0)
-        self.assertIn("games/iron-comet/art/plan.md", text)
+        self.assertIn("art/plan.md", text)
         self.assertEqual(game_meta.codes(self.root), ["blue-fox", "red-star"])
 
     def test_game_details_in_shared_agents_are_found(self):
@@ -126,7 +142,7 @@ class GameMetaTests(unittest.TestCase):
         game_meta.save(self.root, game)
         self.write(
             ".claude/agents/artist.md",
-            "Read the record.\nDraw two warriors.\nSave to games/iron-comet/art/x.png\n"
+            "Read the record.\nDraw two warriors.\nSave to iron-comet/art/x.png\n"
             "Work on iron-comet.\nA warriorlike pose\n",
         )
         code, text = self.run_cli("check")
@@ -154,8 +170,12 @@ class GameMetaTests(unittest.TestCase):
 
     def test_which_names_the_owner(self):
         self.two_games()
-        self.assertIn("blue-fox", self.run_cli("which", "games/blue-fox/ui/a.md")[1])
-        self.assertIn("shared", self.run_cli("which", "src/server.py")[1])
+        self.assertIn(
+            "blue-fox", self.run_cli("which", str(self.games / "blue-fox/ui/a.md"))[1]
+        )
+        self.assertIn(
+            "shared", self.run_cli("which", str(self.root / "src/server.py"))[1]
+        )
 
     def test_broken_record_is_reported(self):
         self.write("game-records/bad.json", "{")
@@ -164,8 +184,16 @@ class GameMetaTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("2 problem(s)", text)
 
-    def test_repository_records_pass(self):
-        self.assertEqual(game_meta.check(REPO)[0], [])
+    def test_git_ignores_records_and_keeps_the_readme(self):
+        def ignored(path):
+            return not subprocess.run(
+                ["git", "check-ignore", "-q", "--no-index", path],
+                cwd=REPO,
+                check=False,
+            ).returncode
+
+        self.assertTrue(ignored("game-records/some-game.json"))
+        self.assertFalse(ignored("game-records/README.md"))
 
 
 if __name__ == "__main__":

@@ -12,7 +12,8 @@ Commands:
   check                     find broken records, leaks between games, and
                             game details inside shared agents
 
-Records live in game-records/CODE.json. See game-records/README.md.
+Records live in game-records/CODE.json, which Git ignores. Each game's own files
+live in a folder outside this repo. See game-records/README.md.
 """
 
 import argparse
@@ -44,12 +45,13 @@ GAME_FIELDS = {
     "code_name": str,
     "placeholder_name": bool,
     "summary": str,
+    "root": str,
     "folders": dict,
     "private_terms": list,
     "entries": list,
 }
 ENTRY_REQUIRED = ("id", "type", "title", "status", "date", "summary")
-ENTRY_OPTIONAL = ("source", "pr", "decided_by")
+ENTRY_OPTIONAL = ("source", "decided_by")
 MAX_SCAN_BYTES = 2_000_000
 FOLDER_NAMES = ("code", "art", "design", "narrative", "ui")
 # Agents, skills and roles work on every game, so no game's details belong here.
@@ -84,6 +86,8 @@ def load(root: Path, code: str) -> dict:
     except ValueError as error:
         raise RecordError(f"{path.name} is not valid JSON: {error}") from error
     problems = validate(game, code)
+    if not problems and (problem := root_problem(root, game)):
+        problems = [problem]
     if problems:
         raise RecordError(f"{path.name}: " + "; ".join(problems))
     return game
@@ -96,6 +100,8 @@ def codes(root: Path) -> list[str]:
 def save(root: Path, game: dict) -> None:
     """Validate, then replace the file in one step so a crash cannot truncate it."""
     problems = validate(game, game["code_name"])
+    if not problems and (problem := root_problem(root, game)):
+        problems = [problem]
     if problems:
         raise RecordError("; ".join(problems))
     path = record_path(root, game["code_name"])
@@ -120,10 +126,22 @@ def path_problem(text: object) -> str | None:
     if not isinstance(text, str) or not text.strip():
         return "a path must be non-empty text"
     if "\\" in text or ":" in text:
-        return f"'{text}' must be a repo path with forward slashes"
+        return f"'{text}' must be a path with forward slashes"
     path = PurePosixPath(text)
     if path.is_absolute() or ".." in path.parts or not path.parts:
-        return f"'{text}' must be a path inside the repo"
+        return f"'{text}' must be a path inside the game folder"
+    return None
+
+
+def game_root(root: Path, game: dict) -> Path:
+    """The game's own folder. A relative root starts at this repo."""
+    return Path(os.path.abspath(root / game["root"]))
+
+
+def root_problem(root: Path, game: dict) -> str | None:
+    home, repo = game_root(root, game), Path(os.path.abspath(root))
+    if home.is_relative_to(repo) or repo.is_relative_to(home):
+        return f"the game folder {home} must be outside this repo"
     return None
 
 
@@ -195,8 +213,6 @@ def validate(game: object, code: str) -> list[str]:
             date.fromisoformat(entry["date"])
         except ValueError:
             problems.append(f"{label}: date must look like 2026-12-23")
-        if "pr" in entry and (type(entry["pr"]) is not int or entry["pr"] < 1):
-            problems.append(f"{label}: pr must be a pull request number")
         if "decided_by" in entry and not isinstance(entry["decided_by"], str):
             problems.append(f"{label}: decided_by must be text")
         if "source" in entry:
@@ -218,7 +234,7 @@ def mentions(code: str, text: str) -> bool:
 
 def owned_files(root: Path, game: dict):
     for owned in game["folders"].values():
-        start = root / owned
+        start = game_root(root, game) / owned
         if start.is_file():
             yield start
         elif start.is_dir():
@@ -230,7 +246,7 @@ def owned_files(root: Path, game: dict):
 def files_mentioning(root: Path, game: dict, code: str) -> list[str]:
     found = []
     for path in owned_files(root, game):
-        relative = path.relative_to(root).as_posix()
+        relative = path.relative_to(game_root(root, game)).as_posix()
         if mentions(code, relative):
             found.append(relative)
             continue
@@ -243,15 +259,10 @@ def files_mentioning(root: Path, game: dict, code: str) -> list[str]:
 
 
 def agent_leaks(root: Path, game: dict) -> list[str]:
-    """Lines in shared agents that hold this game's name, folders or own words."""
+    """Lines in shared agents that hold this game's name or own words."""
     words = [re.escape(game["code_name"])]
     words += [re.escape(term) + "s?" for term in game["private_terms"]]
-    folders = [re.escape(path.rstrip("/")) for path in game["folders"].values()]
-    pattern = re.compile(
-        rf"(?<![\w-])(?:{'|'.join(words)})(?![\w-])"
-        rf"|(?<![\w./-])(?:{'|'.join(folders)})(?=/)",
-        re.IGNORECASE,
-    )
+    pattern = re.compile(rf"(?<![\w-])(?:{'|'.join(words)})(?![\w-])", re.IGNORECASE)
     found = []
     for directory in SHARED_AGENT_DIRS:
         for path in sorted((root / directory).rglob("*")):
@@ -271,6 +282,11 @@ def agent_leaks(root: Path, game: dict) -> list[str]:
     return found
 
 
+def roots_overlap(root: Path, one: dict, two: dict) -> bool:
+    first, second = game_root(root, one), game_root(root, two)
+    return first.is_relative_to(second) or second.is_relative_to(first)
+
+
 def check(root: Path) -> tuple[list[str], list[str]]:
     """Return (problems, notes). Problems are errors; notes need no action."""
     problems, notes, games = [], [], []
@@ -283,25 +299,25 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         code = game["code_name"]
         if game["placeholder_name"]:
             notes.append(f"{code}: this is a placeholder code name")
+        home = game_root(root, game)
+        if not home.is_dir():
+            problems.append(f"{code}: the game folder {home} does not exist")
+            continue
         for entry in game["entries"]:
             source = entry.get("source", "")
-            if not source or is_url(source) or (root / source).exists():
+            if not source or is_url(source):
                 continue
-            if "pr" in entry:
-                notes.append(f"{code}: {source} is not here yet, see PR {entry['pr']}")
-            else:
+            if not (home / source).exists():
                 problems.append(f"{code}: '{entry['id']}' points to missing {source}")
     for game in games:
         problems += agent_leaks(root, game)
     for index, game in enumerate(games):
         for other in games[index + 1 :]:
-            for mine in game["folders"].values():
-                for theirs in other["folders"].values():
-                    if inside(mine, theirs) or inside(theirs, mine):
-                        problems.append(
-                            f"{game['code_name']} and {other['code_name']} both own "
-                            f"{mine if inside(mine, theirs) else theirs}"
-                        )
+            if roots_overlap(root, game, other):
+                problems.append(
+                    f"{game['code_name']} and {other['code_name']} share a folder: "
+                    f"{game_root(root, game)}"
+                )
         for other in games:
             if other is game:
                 continue
@@ -316,15 +332,14 @@ def check(root: Path) -> tuple[list[str], list[str]]:
 
 
 def owner(root: Path, path: str) -> str | None:
-    if problem := path_problem(path):
-        raise RecordError(problem)
+    target = Path(os.path.abspath(path))
     for code in codes(root):
-        if any(inside(path, folder) for folder in load(root, code)["folders"].values()):
+        if target.is_relative_to(game_root(root, load(root, code))):
             return code
     return None
 
 
-def new_game(root: Path, code: str, summary: str, folders: dict[str, str]) -> dict:
+def new_game(root: Path, code: str, summary: str, home: str | None = None) -> dict:
     if record_path(root, code).exists():
         raise RecordError(f"'{code}' already has a record.")
     game = {
@@ -332,15 +347,14 @@ def new_game(root: Path, code: str, summary: str, folders: dict[str, str]) -> di
         "code_name": code,
         "placeholder_name": False,
         "summary": summary,
-        "folders": folders or {name: f"games/{code}/{name}" for name in FOLDER_NAMES},
+        "root": home or f"../{code}",
+        "folders": {name: name for name in FOLDER_NAMES},
         "private_terms": [],
         "entries": [],
     }
     for other in codes(root):
-        for theirs in load(root, other)["folders"].values():
-            for mine in game["folders"].values():
-                if inside(mine, theirs) or inside(theirs, mine):
-                    raise RecordError(f"{mine} overlaps {theirs}, owned by {other}.")
+        if roots_overlap(root, game, load(root, other)):
+            raise RecordError(f"{game_root(root, game)} is already used by {other}.")
     save(root, game)
     return game
 
@@ -374,20 +388,21 @@ def export(root: Path, code: str, workspace: Path) -> Path:
             )
     text = (
         f"{EXPORT_HEADER}{code}\n\n"
-        "Paths below are in the main repo and may not be in this workspace.\n\n"
+        "Paths below start at the game's own folder and may not be in this workspace.\n\n"
     )
-    target.write_text(text + show(game) + "\n", encoding="utf-8")
+    target.write_text(f"{text}{show(root, game)}\n", encoding="utf-8")
     return target
 
 
-def show(game: dict, kinds: tuple[str, ...] = TYPES) -> str:
+def show(root: Path, game: dict, kinds: tuple[str, ...] = TYPES) -> str:
     """Format a record; pass kinds to leave out entries a task does not need."""
     name = game["code_name"]
     lines = [
         f"{name}" + (" (placeholder code name)" if game["placeholder_name"] else ""),
         game["summary"],
         "",
-        "Folders that belong to this game:",
+        f"Game folder: {game_root(root, game)}",
+        "Folders and sources below are inside it:",
         *(f"  {name}: {path}" for name, path in game["folders"].items()),
     ]
     for kind in kinds:
@@ -401,8 +416,7 @@ def show(game: dict, kinds: tuple[str, ...] = TYPES) -> str:
                 f"    {entry['summary']}",
             ]
             if "source" in entry:
-                pr = f" (PR {entry['pr']} until merged)" if "pr" in entry else ""
-                lines.append(f"    {entry['source']}{pr}")
+                lines.append(f"    {entry['source']}")
     return "\n".join(lines)
 
 
@@ -422,13 +436,7 @@ def parse(argv: list[str] | None) -> argparse.Namespace:
     command = commands.add_parser("new", help="start a record for a new game")
     command.add_argument("code")
     command.add_argument("--summary", required=True)
-    command.add_argument(
-        "--folder",
-        action="append",
-        default=[],
-        metavar="NAME=PATH",
-        help=f"default: games/CODE/NAME for {', '.join(FOLDER_NAMES)}",
-    )
+    command.add_argument("--root", help="the game's folder; default: ../CODE")
     command = commands.add_parser("export", help="give the record to the MCP roles")
     command.add_argument("code")
     command.add_argument("workspace", type=Path)
@@ -443,8 +451,7 @@ def parse(argv: list[str] | None) -> argparse.Namespace:
     command.add_argument("--status", required=True, choices=STATUSES)
     command.add_argument("--summary", required=True)
     command.add_argument("--date", default=f"{datetime.now().astimezone():%Y-%m-%d}")
-    command.add_argument("--source", help="repo path or https link")
-    command.add_argument("--pr", type=int, help="PR that holds the source for now")
+    command.add_argument("--source", help="path in the game folder, or https link")
     command.add_argument("--decided-by", dest="decided_by")
     return parser.parse_args(argv)
 
@@ -458,17 +465,16 @@ def run(arguments: argparse.Namespace, root: Path) -> int:
         print(
             json.dumps(game, indent=2, ensure_ascii=False)
             if arguments.json
-            else show(game, tuple(arguments.type or TYPES))
+            else show(root, game, tuple(arguments.type or TYPES))
         )
     elif arguments.command == "which":
         print(owner(root, arguments.path) or "shared: no game owns this path")
     elif arguments.command == "new":
-        folders = {}
-        for item in arguments.folder:
-            name, _, path = item.partition("=")
-            folders[name] = path
-        game = new_game(root, arguments.code, arguments.summary, folders)
-        print(show(game))
+        print(
+            show(
+                root, new_game(root, arguments.code, arguments.summary, arguments.root)
+            )
+        )
     elif arguments.command == "export":
         print(f"Wrote {export(root, arguments.code, arguments.workspace)}")
     elif arguments.command == "rename":

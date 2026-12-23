@@ -1,6 +1,0 @@
-s=open('faces.py').read()
-s=s.replace('0.004)','0.012)').replace('t=math.radians(24)*min(1,max(0.0,x/0.04)); t=max(t,math.radians(12)); r=Vector((x,y,0))','t=math.radians(22+14*min(1,x/0.05))').replace('kv.co=Vector((x*math.cos(t)-y*math.sin(t), y*math.cos(t)+x*math.sin(t), z))','kv.co=Vector((1.04*(x*math.cos(t)-y*math.sin(t)), 1.04*(y*math.cos(t)+x*math.sin(t)), z))')
-open('faces.py','w').write(s)
-s=open('fb.py').read()
-s=s.replace('LC={"m":[0.135,0.133,0.126','LC={"m":[0.126,0.126,0.122').replace('(1.04 if sex=="m" else 0.92)','(0.94 if sex=="m" else 0.90)')
-open('fb.py','w').write(s)
