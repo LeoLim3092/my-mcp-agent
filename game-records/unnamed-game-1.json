@@ -207,6 +207,14 @@
       "summary": "Swappable parts are cosmetic today. The class outfit hides top, bottom, gloves and shoes.",
       "source": "game/data/characters.json",
       "pr": 2
+    },
+    {
+      "id": "art-run-costs",
+      "type": "protocol",
+      "title": "Art run costs and limits",
+      "status": "draft",
+      "date": "2026-12-18",
+      "summary": "A fully animated class with both sexes costs about 0.5M to 1.2M tokens, measured from session logs because subagent counters under-report. The art workspace had about 8,900 files, over the Blender tool's 5,000 limit, so move old files out before the next run."
     }
   ]
 }
