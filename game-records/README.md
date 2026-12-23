@@ -69,3 +69,8 @@ game: `export` refuses a workspace that already holds another game.
 | `proposed` | An idea that waits for a decision. |
 | `blank` | A place is ready, but there is no content yet. Do not invent it. |
 | `superseded` | Replaced. Kept as history only. |
+
+## Not in git
+
+Records (`game-records/*.json`) are ignored by git and stay on LEO's PC, in the
+game's own project folder. A cloud checkout does not have them.

@@ -17,3 +17,9 @@ studio_ledger.db*
 # Operator-installed portable execution runtimes
 .runtime/
 .supervisor/
+
+# Game databases: records and database files stay on this PC, never pushed
+/game-records/*.json
+*.db
+*.db-*
+*.sqlite*
