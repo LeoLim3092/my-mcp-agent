@@ -1,8 +1,0 @@
-Z=np.full((4*100,10*84,4),(140,145,153,255),np.uint8); FC=sorted(os.path.basename(f)[len(f"sheet_{SX}_{CLS}_face_"):-4] for f in glob.glob(PI+f"sheet_{SX}_{CLS}_face_*.png"))
-def pt(r,c,e,f): ov(Z[r*100:r*100+100,c*84:c*84+84],comp(e,*f)[20:120,22:106])
-for j,x in enumerate(FC): pt(0,j,dict(face=x,hair="crew_cut",top="crew_tee",bottom=("shorts_leggings","utility_skirt")[j%2],feet="combat_boots"),("hurt","s",0)); pt(1,j,dict(face=x,hair="crew_cut",top="crew_tee",bottom=("shorts_leggings","utility_skirt","cargo_pants")[j%3],feet="combat_boots",belt="utility_belt"),("idle","s",2))
-for j,x in enumerate(FC): pt(0,5+j,dict(face=x,hair="bob",top="crew_tee",bottom="cargo_pants",feet="combat_boots"),("hurt",("sw","w")[j%2],0))
-for j,d in enumerate(DN): pt(1,5+j,dict(face=FC[0],hair="space_buns",top="zip_jacket",bottom="cargo_pants",feet="combat_boots",belt="holster_belt"),("dead",d,0))
-# tee frames where a belt covers the most sleeve
-for j,d in enumerate(DN): pt(2,j,dict(face=FC[0],hair="twin_tails_uh",hat="beanie",top="crew_tee",bottom="utility_skirt",feet="mag_boots",belt="utility_belt"),("idle",d,0)); pt(2,5+j,dict(face=FC[0],hair="twin_tails_uh",hat="ranger_hood" if not FEM else "warrior_helmet",top="crew_tee",bottom="cargo_pants",feet="combat_boots",belt="holster_belt"),("walk",d,3)); pt(3,j,dict(face=FC[0],hair="crew_cut",top="crew_tee",bottom="cargo_pants",feet="combat_boots",belt="energy_cell_belt"),("attack",d,3)); pt(3,5+j,dict(face=FC[0],hair="crew_cut",top="zip_jacket",bottom="cargo_pants",feet="combat_boots",belt="energy_cell_belt"),("attack",d,3))
-saveU(Z.repeat(2,0).repeat(2,1),PO+f"chk_r2c_{CLS}_{SX}.png"); print("LK ok")

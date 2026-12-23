@@ -1,6 +1,0 @@
-# Godot 4 editor/import caches
-.godot/
-*.import
-export_presets.cfg
-/build/
-/test-output/
